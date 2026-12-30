@@ -37,7 +37,8 @@ The request describes 56 Q1 functionalities and gives the range endpoints `W4.2`
 
 | Code | Requirement reference | Route and component mapping | Starter coverage |
 | --- | --- | --- | --- |
-| `W4.2` | Q1 range start (functionality description not supplied) | Shared customer routes; `CustomerShell` | Route shell and navigation |
+| `W4.2` | SMS for important marketplace steps | `/verification`, demo bar SMS inbox | `SmsFeedback`, `SmsInboxDrawer`, persisted SMS state in `src/lib/store.ts`; Sending, Sent, Failed, resend countdown states |
+| `W5.1` | Admin work list | `/admin`, `/admin/work-list` | Dashboard pending/completed summaries and `WorkListView`; search, category filters, task detail and resolve drawers |
 | `A2.9` | NID privacy and masking | `/profile`, `/verification`; customer route components | Masked sample NID only; no backend authorization |
 | `A3.1` | Handover-day identity reveal | `/admin/bookings`, `/admin/handover-return`; `AdminTablePage` | Admin table scaffolds only; reveal policy is not implemented |
 | `A5.1` | Contact details stay private until payment is verified | `/explore`, `/bookings`; `ListingCard`, `BookingsView` | General pickup area only; no contact details shown |
@@ -61,4 +62,6 @@ The canonical 56 functionality identifiers and descriptions were not present in 
 | Admin responsive operations navigation | `src/components/admin-shell.tsx` |
 | Demo role persistence and seeded bookings | `src/lib/store.ts`, `src/lib/data.ts` |
 | Demo rental request action | `src/components/listing-card.tsx`, `src/components/bookings-view.tsx` |
+| SMS feedback and simulated inbox | `src/components/sms-feedback.tsx`, `src/components/sms-inbox.tsx` |
+| Interactive work list | `src/components/work-list-view.tsx`, `src/lib/store.ts` |
 | Currency formatting | `src/lib/format.ts` |

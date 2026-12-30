@@ -6,18 +6,94 @@ import { seededBookings, type Booking } from "@/lib/data";
 
 export type DemoRole = "Guest" | "Renter" | "Owner" | "Admin";
 
+export type SmsEvent =
+  | "registration-otp"
+  | "login-otp"
+  | "identity-update"
+  | "listing-update"
+  | "rental-request"
+  | "booking-update"
+  | "agreement"
+  | "payment-update"
+  | "handover"
+  | "return-update";
+
+export type SmsStatus = "Sending" | "Sent" | "Failed";
+
+export type SmsMessage = {
+  id: string;
+  event: SmsEvent;
+  recipient: string;
+  title: string;
+  message: string;
+  otp?: string;
+  status: SmsStatus;
+  createdAt: string;
+};
+
+export type WorkTaskCategory =
+  | "Identity verification"
+  | "Listing approval"
+  | "Rental request"
+  | "Agreement"
+  | "Payment verification"
+  | "Handover"
+  | "Return review"
+  | "Financial settlement";
+
+export type WorkTask = {
+  id: string;
+  title: string;
+  reference: string;
+  category: WorkTaskCategory;
+  relatedUser: string;
+  relatedItem: string;
+  createdAt: string;
+  status: "Pending" | "In progress" | "Completed";
+  priority: "High" | "Normal";
+  actionHref: string;
+};
+
 type RentalStore = {
   role: DemoRole;
   bookings: Booking[];
+  smsMessages: SmsMessage[];
+  smsInboxOpen: boolean;
+  workTasks: WorkTask[];
   setRole: (role: DemoRole) => void;
   addBooking: (booking: Booking) => void;
+  addSmsMessage: (message: SmsMessage) => void;
+  updateSmsStatus: (id: string, status: SmsStatus) => void;
+  setSmsInboxOpen: (open: boolean) => void;
+  resolveTask: (id: string) => void;
+  addTask: (task: WorkTask) => void;
 };
+
+const seedTasks: WorkTask[] = [
+  { id: "1", title: "NID verification review", reference: "ID-0842", category: "Identity verification", relatedUser: "Mahmud Hasan", relatedItem: "Bangladesh NID + live selfie", createdAt: "2026-12-30 09:42", status: "Pending", priority: "High", actionHref: "/admin/identity-verification" },
+  { id: "2", title: "Approve new Canon EOS R6 listing", reference: "LS-0219", category: "Listing approval", relatedUser: "Mahmud Hasan", relatedItem: "Canon EOS R6 Mark II", createdAt: "2026-12-30 10:18", status: "Pending", priority: "Normal", actionHref: "/admin/listing-reviews" },
+  { id: "3", title: "New Sony rental request", reference: "BK-24019", category: "Rental request", relatedUser: "Rafi Ahmed", relatedItem: "Sony A7 III + 50mm lens", createdAt: "2026-12-30 11:05", status: "Pending", priority: "High", actionHref: "/admin/bookings" },
+  { id: "4", title: "Rental agreement awaiting signature", reference: "AG-0088", category: "Agreement", relatedUser: "Rafi Ahmed", relatedItem: "Sony A7 III + 50mm lens", createdAt: "2026-12-30 11:28", status: "In progress", priority: "High", actionHref: "/admin/bookings" },
+  { id: "5", title: "Verify booking payment", reference: "PM-24118", category: "Payment verification", relatedUser: "Nusrat Jahan", relatedItem: "MacBook Pro 14″ · M2", createdAt: "2026-12-30 12:10", status: "Pending", priority: "Normal", actionHref: "/admin/payments" },
+  { id: "6", title: "Prepare handover checklist", reference: "BK-24018", category: "Handover", relatedUser: "Nusrat Jahan", relatedItem: "MacBook Pro 14″ · M2", createdAt: "2026-12-30 12:35", status: "Pending", priority: "Normal", actionHref: "/admin/handover-return" },
+  { id: "7", title: "Review returned RØDE microphone", reference: "BK-24017", category: "Return review", relatedUser: "Tanvir Hasan", relatedItem: "RØDE Wireless GO II", createdAt: "2026-12-30 13:02", status: "Pending", priority: "High", actionHref: "/admin/handover-return" },
+  { id: "8", title: "Manual owner payout review", reference: "PY-0118", category: "Financial settlement", relatedUser: "Karim Ahmed", relatedItem: "Sony A7 III rentals", createdAt: "2026-12-30 13:40", status: "Pending", priority: "Normal", actionHref: "/admin/payments" },
+  { id: "9", title: "Identity verification completed", reference: "ID-0839", category: "Identity verification", relatedUser: "Sadia Rahman", relatedItem: "Bangladesh NID + live selfie", createdAt: "2026-12-29 16:20", status: "Completed", priority: "Normal", actionHref: "/admin/identity-verification" },
+];
+
+const seedSms: SmsMessage[] = [
+  { id: "sms-1", event: "login-otp", recipient: "+880 1712 345 428", title: "লগইন OTP", message: "লগইন নিশ্চিত করতে এই কোডটি ব্যবহার করুন: 482196। কোডটি কাউকে দেবেন না।", otp: "482196", status: "Sent", createdAt: "আজ, সকাল ১০:২০" },
+  { id: "sms-2", event: "payment-update", recipient: "+880 1712 345 428", title: "পেমেন্ট আপডেট", message: "BK-24019-এর পেমেন্ট রেকর্ড পর্যালোচনায় আছে। যাচাই হলে বুকিং নিশ্চিত হবে।", status: "Sent", createdAt: "আজ, সকাল ৯:48" },
+];
 
 export const useRentalStore = create<RentalStore>()(
   persist(
     (set) => ({
       role: "Guest",
       bookings: seededBookings,
+      smsMessages: seedSms,
+      smsInboxOpen: false,
+      workTasks: seedTasks,
       setRole: (role) => set({ role }),
       addBooking: (booking) =>
         set((state) => ({
@@ -25,11 +101,33 @@ export const useRentalStore = create<RentalStore>()(
             ? state.bookings
             : [booking, ...state.bookings],
         })),
+      addSmsMessage: (message) =>
+        set((state) => ({ smsMessages: [message, ...state.smsMessages] })),
+      updateSmsStatus: (id, status) =>
+        set((state) => ({
+          smsMessages: state.smsMessages.map((message) =>
+            message.id === id ? { ...message, status } : message,
+          ),
+        })),
+      setSmsInboxOpen: (open) => set({ smsInboxOpen: open }),
+      resolveTask: (id) =>
+        set((state) => ({
+          workTasks: state.workTasks.map((task) =>
+            task.id === id ? { ...task, status: "Completed" } : task,
+          ),
+        })),
+      addTask: (task) =>
+        set((state) => ({ workTasks: [task, ...state.workTasks] })),
     }),
     {
       name: "dhar-demo-state",
       storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ role: state.role, bookings: state.bookings }),
+      partialize: (state) => ({
+        role: state.role,
+        bookings: state.bookings,
+        smsMessages: state.smsMessages,
+        workTasks: state.workTasks,
+      }),
     },
   ),
 );

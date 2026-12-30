@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, CalendarDays, Compass, House, Plus, UserRound } from "lucide-react";
 import { RoleSwitcher } from "@/components/role-switcher";
+import { SmsInboxDrawer } from "@/components/sms-inbox";
 
 const primaryLinks = [
   { href: "/", label: "হোম", english: "Home", icon: House },
@@ -33,6 +34,7 @@ export function CustomerShell({ children }: Readonly<{ children: React.ReactNode
       <nav className="mobile-nav" aria-label="মোবাইল নেভিগেশন">
         {primaryLinks.map(({ href, label, icon: Icon }) => <Link className={isActive(href) ? "mobile-nav-link active" : "mobile-nav-link"} href={href} key={href}><Icon size={19} strokeWidth={isActive(href) ? 2.3 : 1.8} /><span>{label}</span></Link>)}
       </nav>
+      <SmsInboxDrawer />
       <footer className="site-footer"><span>© ২০২৫ ধার · ভরসার ভিত্তিতে ভাড়া</span><span>ঢাকা, বাংলাদেশ</span><Link href="/help">সহায়তা ও নিরাপত্তা</Link></footer>
     </>
   );

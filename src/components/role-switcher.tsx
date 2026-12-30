@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, MessageSquareText, Sparkles } from "lucide-react";
 import { useRentalStore, type DemoRole } from "@/lib/store";
 
 const roles: { value: DemoRole; label: string }[] = [
@@ -17,6 +17,7 @@ const subscribe = () => () => {};
 export function RoleSwitcher() {
   const role = useRentalStore((state) => state.role);
   const setRole = useRentalStore((state) => state.setRole);
+  const setSmsInboxOpen = useRentalStore((state) => state.setSmsInboxOpen);
   const pathname = usePathname();
   const router = useRouter();
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
@@ -33,6 +34,9 @@ export function RoleSwitcher() {
   }
 
   return (
+    <>
+    <div className="demo-bar-actions">
+    <button className="sms-inbox-button" type="button" onClick={() => setSmsInboxOpen(true)} aria-label="Open Simulated SMS Inbox"><MessageSquareText size={15} /><span>SMS</span></button>
     <label className="role-switcher" aria-label="Demo role switcher">
       <Sparkles size={13} />
       <span className="role-label">Demo</span>
@@ -45,5 +49,7 @@ export function RoleSwitcher() {
       </select>
       <ChevronDown size={13} className="role-chevron" />
     </label>
+    </div>
+    </>
   );
 }

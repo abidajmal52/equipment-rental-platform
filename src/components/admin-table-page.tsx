@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowRight, Download, Search } from "lucide-react";
+import { WorkListView } from "@/components/work-list-view";
 
 const sections = {
   "work-list": { title: "Work List", subtitle: "Review and resolve the oldest pending tasks first.", columns: ["Task", "Reference", "Submitted", "Priority", "Status"], rows: [["NID verification review", "ID-0842 · Mahmud Hasan", "28 Dec, 9:42 AM", "High", "Pending"], ["Listing approval", "LS-0219 · Canon EOS R6", "28 Dec, 10:18 AM", "Normal", "Pending"], ["Manual payout review", "PY-0118 · Karim Ahmed", "28 Dec, 11:05 AM", "Normal", "Pending"], ["Booking dispute call", "DS-0038 · Rafi Ahmed", "28 Dec, 12:25 PM", "High", "In progress"]] },
@@ -16,5 +17,6 @@ type SectionKey = keyof typeof sections;
 
 export function AdminTablePage({ section }: { section: SectionKey }) {
   const content = sections[section];
+  if (section === "work-list") return <WorkListView />;
   return <><div className="admin-page-title"><div><span className="eyebrow">Marketplace operations</span><h1>{content.title}</h1><p>{content.subtitle}</p></div><button className="button button-outline compact-button"><Download size={15} /> Export</button></div><section className="admin-panel admin-list-panel"><div className="admin-list-toolbar"><div className="admin-search"><Search size={16} /><input placeholder="Search records..." aria-label="Search records" /></div><button className="button button-outline compact-button">All status <ArrowDown size={14} /></button></div><div className="table-scroll"><table className="admin-table large-table"><thead><tr>{content.columns.map((column) => <th key={column}>{column}</th>)}<th /></tr></thead><tbody>{content.rows.map((row) => <tr key={row[0]}>{row.map((value, index) => <td className={index === 0 ? "table-id" : ""} key={`${row[0]}-${index}`}>{value}</td>)}<td><button className="row-action" aria-label={`Open ${row[0]}`}><ArrowRight size={15} /></button></td></tr>)}</tbody></table></div><div className="table-pagination"><span>Showing 1–{content.rows.length} of 24 records</span><button disabled>Previous</button><button>Next <ArrowRight size={13} /></button></div></section></>;
 }
