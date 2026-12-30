@@ -9,8 +9,16 @@ export type Listing = {
   reviews: number;
   image: string;
   badge: string;
+  brand?: string;
+  model?: string;
   deposit?: number;
   estimatedValue?: number;
+  description?: string;
+  condition?: string;
+  conditionNotes?: string;
+  accessories?: string[];
+  specifications?: string[];
+  photos?: Array<{ slot: string; dataUrl: string }>;
 };
 
 export type Booking = {
@@ -24,6 +32,16 @@ export type Booking = {
   status: "Confirmed" | "Awaiting pickup" | "Awaiting confirmation" | "Returned";
   paymentStatus: "Paid" | "Pending";
   image: string;
+  itemId?: string;
+  startDate?: string;
+  endDate?: string;
+  pickupTime?: string;
+  returnTime?: string;
+  rentalDays?: number;
+  depositAmount?: number;
+  platformFee?: number;
+  totalAmountPayable?: number;
+  rulesAcceptedAt?: string;
 };
 
 export const listings: Listing[] = [

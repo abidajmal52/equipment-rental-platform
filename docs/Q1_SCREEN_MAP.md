@@ -15,6 +15,7 @@ This map traces the implemented Q1 starter screens to their routes and component
 | Verification | `/verification` | `src/app/(customer)/verification/page.tsx` | `CustomerShell` |
 | Account settings | `/settings` | `src/app/(customer)/settings/page.tsx` | `CustomerShell` |
 | Help & support | `/help` | `src/app/(customer)/help/page.tsx` | `CustomerShell` |
+| Item details and rental request | `/items/[id]` | `src/app/(customer)/items/[id]/page.tsx` | `ItemDetailsView`; availability calendar, date/time picker, transparent cost summary, privacy banner, responsibility table, rules acceptance |
 
 ## Authentication and identity
 
@@ -66,8 +67,15 @@ The request describes 56 Q1 functionalities and gives the range endpoints `W4.2`
 | `F2.3` | Suggest security deposit | `/list-item` | Value-based suggested range, owner-selected deposit and explicit platform-rule/owner-confirmation caveat |
 | `E1.1` | Guided item photos | `/list-item` | Six view/damage/accessory slots; camera/gallery, previews, reorder, remove and browser-side image compression |
 | `B5.2` | Admin checks listing | `/admin/listing-reviews` | Admin review task is created on submit; approval publishes into `/explore`; reject/corrections record mandatory reason and notify owner in demo SMS inbox |
+| `B2.6` | See the item page | `/items/[id]` | Editorial equipment details, interactive condition-photo gallery, owner Verified badge, accessories, specifications, daily rent, deposit, item value context, and sticky booking summary; valid request creates a booking, W5.1 task, and W4.2 owner SMS |
 | `A3.1` | Handover-day identity reveal | `/admin/bookings`, `/admin/handover-return`; `AdminTablePage` | Admin table scaffolds only; reveal policy is not implemented |
-| `A5.1` | Contact details stay private until payment is verified | `/explore`, `/bookings`; `ListingCard`, `BookingsView` | General pickup area only; no contact details shown |
+| `A5.1` | Contact details stay private until payment is verified | `/items/[id]`; `ItemDetailsView` | Shows general area only; masked contact/privacy notice explains phone and exact pickup details unlock only when payment is confirmed Paid; no chat |
+| `C1.1` | Availability calendar | `/items/[id]`; `AccessCalendar` | Available, booked, and unavailable date states; past, booked, and unavailable dates cannot be selected |
+| `C2.1` | Date and time picker | `/items/[id]`; `ItemDetailsView` | Rental start/end dates plus pickup/return times; rejects invalid ranges and periods longer than seven days |
+| `C2.4` | Show the full cost | `/items/[id]`; booking summary | Daily rent, rental days, total rent, selected deposit, explicit ৳ 0 platform fee, and total payable |
+| `F1.1` | Show who pays | `/items/[id]`; responsibility table | Separates renter and owner responsibilities, deposit, agreed charges, new damage, loss, and pre-existing photographed damage |
+| `C3.1` | Show rental rules | `/items/[id]`; `RentalRules` | Scrollable rules cover rental duration, pickup, item condition, deposit, common cancellation, payment, handover/return, and mutual responsibilities |
+| `C3.4` | Accept rental rules | `/items/[id]`; `RentalRules`, `ItemDetailsView` | Request remains disabled until valid dates and explicit unchecked-by-default acceptance; acceptance timestamp is stored with the booking request |
 | `C5.4` | Agreement acceptance is append-only | `/admin/audit-activity`; `AdminTablePage` | Read-only audit table scaffold; no agreement mutation flow |
 | `D1.4` | One payment per booking; prevent duplicate initiation | `/admin/payments`, `/admin/bookings`; `AdminTablePage` | Payment/booking views only; no payment initiation |
 | `E2.5` | Handover cannot skip required checklist items | `/admin/handover-return`; `AdminTablePage` | Handover list scaffold only; checklist flow is not implemented |
@@ -87,7 +95,7 @@ The canonical 56 functionality identifiers and descriptions were not present in 
 | Customer responsive header and bottom navigation | `src/components/customer-shell.tsx` |
 | Admin responsive operations navigation | `src/components/admin-shell.tsx` |
 | Demo role persistence and seeded bookings | `src/lib/store.ts`, `src/lib/data.ts` |
-| Demo rental request action | `src/components/listing-card.tsx`, `src/components/bookings-view.tsx` |
+| Rental request and immutable rules acceptance timestamp | `src/components/item-details-view.tsx`, `src/components/bookings-view.tsx`, `src/lib/data.ts`, `src/lib/store.ts` |
 | SMS feedback and simulated inbox | `src/components/sms-feedback.tsx`, `src/components/sms-inbox.tsx` |
 | Interactive work list | `src/components/work-list-view.tsx`, `src/lib/store.ts` |
 | Verification and protected documents | `src/components/verification-badge.tsx`, `src/components/protected-nid.tsx`, `src/components/nid-mock-card.tsx`, `src/components/admin-identity-review.tsx` |

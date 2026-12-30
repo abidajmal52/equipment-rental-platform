@@ -241,8 +241,16 @@ export const useRentalStore = create<RentalStore>()(
             reviews: 0,
             image: submission.photos[0]?.dataUrl ?? "",
             badge: "Owner verified",
+            brand: submission.brand,
+            model: submission.model,
             deposit: submission.deposit,
             estimatedValue: submission.estimatedValue,
+            description: submission.description,
+            condition: submission.condition,
+            conditionNotes: submission.description,
+            accessories: submission.accessories.split(",").map((item) => item.trim()).filter(Boolean),
+            specifications: submission.specifications.split(",").map((item) => item.trim()).filter(Boolean),
+            photos: submission.photos,
           };
           const publishedListings = status === "Approved"
             ? [approvedListing, ...state.publishedListings.filter((item) => item.id !== id)]
