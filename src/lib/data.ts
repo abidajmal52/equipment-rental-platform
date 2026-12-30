@@ -9,6 +9,8 @@ export type Listing = {
   reviews: number;
   image: string;
   badge: string;
+  deposit?: number;
+  estimatedValue?: number;
 };
 
 export type Booking = {
@@ -36,6 +38,8 @@ export const listings: Listing[] = [
     reviews: 24,
     image: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=900&q=85",
     badge: "Owner verified",
+    deposit: 8000,
+    estimatedValue: 145000,
   },
   {
     id: "macbook-pro",
@@ -48,11 +52,13 @@ export const listings: Listing[] = [
     reviews: 18,
     image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=85",
     badge: "Owner verified",
+    deposit: 12000,
+    estimatedValue: 180000,
   },
   {
     id: "rode-wireless",
     name: "RØDE Wireless GO II",
-    category: "Audio",
+    category: "Audio equipment",
     location: "Banani, Dhaka",
     price: 850,
     owner: "Tanvir Hasan",
@@ -60,6 +66,8 @@ export const listings: Listing[] = [
     reviews: 12,
     image: "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=900&q=85",
     badge: "Owner verified",
+    deposit: 4000,
+    estimatedValue: 42000,
   },
   {
     id: "epson-projector",
@@ -72,6 +80,8 @@ export const listings: Listing[] = [
     reviews: 9,
     image: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=900&q=85",
     badge: "Owner verified",
+    deposit: 6500,
+    estimatedValue: 95000,
   },
   {
     id: "dewalt-drill",
@@ -84,6 +94,8 @@ export const listings: Listing[] = [
     reviews: 7,
     image: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=900&q=85",
     badge: "Owner verified",
+    deposit: 2500,
+    estimatedValue: 22000,
   },
   {
     id: "dji-mini",
@@ -96,6 +108,8 @@ export const listings: Listing[] = [
     reviews: 31,
     image: "https://images.unsplash.com/photo-1473968512647-3e447244af8f?auto=format&fit=crop&w=900&q=85",
     badge: "Owner verified",
+    deposit: 10000,
+    estimatedValue: 160000,
   },
 ];
 

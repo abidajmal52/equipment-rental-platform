@@ -3,6 +3,7 @@
 import { ArrowDown, ArrowRight, Download, Search } from "lucide-react";
 import { WorkListView } from "@/components/work-list-view";
 import { AdminIdentityReview } from "@/components/admin-identity-review";
+import { AdminListingReview } from "@/components/admin-listing-review";
 import { VerificationBadge } from "@/components/verification-badge";
 import { useRentalStore } from "@/lib/store";
 
@@ -25,6 +26,7 @@ export function AdminTablePage({ section }: { section: SectionKey }) {
   const verificationStatus = useRentalStore((state) => state.verificationStatus);
   if (section === "work-list") return <WorkListView />;
   if (section === "identity-verification") return <AdminIdentityReview />;
+  if (section === "listing-reviews") return <AdminListingReview />;
   if (section === "handover-return") {
     return (
       <>

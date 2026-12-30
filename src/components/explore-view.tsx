@@ -4,16 +4,19 @@ import { useMemo, useState } from "react";
 import { Search, SlidersHorizontal, MapPin } from "lucide-react";
 import { ListingCard } from "@/components/listing-card";
 import type { Listing } from "@/lib/data";
+import { useRentalStore } from "@/lib/store";
 
-const categories = ["All", "Cameras", "Laptops", "Audio", "Projectors", "Tools"];
+const categories = ["All", "Cameras", "Laptops", "Smartphones", "Audio equipment", "Projectors", "Tools", "Home appliances", "Sports equipment"];
 
 export function ExploreView({ listings }: { listings: Listing[] }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
-  const filtered = useMemo(() => listings.filter((listing) => {
+  const publishedListings = useRentalStore((state) => state.publishedListings);
+  const allListings = useMemo(() => [...publishedListings, ...listings], [listings, publishedListings]);
+  const filtered = useMemo(() => allListings.filter((listing) => {
     const matchesSearch = `${listing.name} ${listing.location} ${listing.owner}`.toLowerCase().includes(search.toLowerCase());
     return matchesSearch && (category === "All" || listing.category === category);
-  }), [category, listings, search]);
+  }), [allListings, category, search]);
 
   return (
     <main className="page-wrap inner-page explore-page">

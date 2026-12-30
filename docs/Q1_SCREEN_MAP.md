@@ -6,10 +6,10 @@ This map traces the implemented Q1 starter screens to their routes and component
 
 | Screen | Route | Route component | Shared components |
 | --- | --- | --- | --- |
-| Home | `/` | `src/app/(customer)/page.tsx` | `CustomerShell`, `ListingCard` |
-| Explore rentals | `/explore` | `src/app/(customer)/explore/page.tsx` | `ExploreView`, `ListingCard`; rental requests append pending booking records |
+| Home | `/` | `src/app/(customer)/page.tsx` | `CustomerShell`, dynamic approved listings, `ListingCard`; verified owners, transparent rent/deposit and payment-review messaging |
+| Explore rentals | `/explore` | `src/app/(customer)/explore/page.tsx` | `ExploreView`, dynamic approved listings, `ListingCard`; search, filters, area, daily rent, deposit note, Verified owner badge |
 | My bookings | `/bookings` | `src/app/(customer)/bookings/page.tsx` | `BookingsView` |
-| List an item | `/list-item` | `src/app/(customer)/list-item/page.tsx` | `CustomerShell` |
+| List an item | `/list-item` | `src/app/(customer)/list-item/page.tsx` | `ListingWizard`; Verified-only gate; four-step category, details/preview, rent/value/deposit, guided-photo flow |
 | Profile | `/profile` | `src/app/(customer)/profile/page.tsx` | `CustomerShell`, Zustand demo store |
 | Notifications | `/notifications` | `src/app/(customer)/notifications/page.tsx` | `CustomerShell` |
 | Verification | `/verification` | `src/app/(customer)/verification/page.tsx` | `CustomerShell` |
@@ -34,7 +34,7 @@ This map traces the implemented Q1 starter screens to their routes and component
 | Dashboard | `/admin` | `src/app/admin/page.tsx` | `AdminShell`, `AdminDashboard` |
 | Work List | `/admin/work-list` | `src/app/admin/work-list/page.tsx` | `AdminShell`, `AdminTablePage` |
 | Identity Verification | `/admin/identity-verification` | `src/app/admin/identity-verification/page.tsx` | `AdminShell`, `AdminTablePage` |
-| Listing Reviews | `/admin/listing-reviews` | `src/app/admin/listing-reviews/page.tsx` | `AdminShell`, `AdminTablePage` |
+| Listing Reviews | `/admin/listing-reviews` | `src/app/admin/listing-reviews/page.tsx` | `AdminShell`, `AdminListingReview`; guided-photo/item/rent/deposit review, reason modal, approve/reject/corrections |
 | Bookings | `/admin/bookings` | `src/app/admin/bookings/page.tsx` | `AdminShell`, `AdminTablePage` |
 | Payments | `/admin/payments` | `src/app/admin/payments/page.tsx` | `AdminShell`, `AdminTablePage` |
 | Handover and Return | `/admin/handover-return` | `src/app/admin/handover-return/page.tsx` | `AdminShell`, `AdminTablePage` |
@@ -59,6 +59,13 @@ The request describes 56 Q1 functionalities and gives the range endpoints `W4.2`
 | `A2.9` | Protect NID documents | Protected `/verification/nid-*` routes | `ProtectedNid` shows restricted-access and Access Denied states for Guest; public profile/listing surfaces never render full NID data |
 | `A2.6` | Admin approve/refuse identity | `/admin/identity-verification` | Split-screen admin review, approve/reject/resubmission confirmation modals, and mandatory reason |
 | `A2.7` | Verified badge | Profile, listing owners, renter/booking, handover and admin identity | `VerificationBadge` supports pending, verified, and rejected states |
+| `B1.1` | Choose item type | `/list-item` | Nine photo-backed category cards; extensible category data |
+| `B1.3` | Give item details | `/list-item` | Structured item form and live listing preview; preview toggle on mobile |
+| `B1.5` | Set rent and rental days | `/list-item` | Daily rent, minimum/maximum days capped at 7, available-day chips and minimum price summary |
+| `F2.1` | Write item value | `/list-item` | Separate estimated current value input with valuation explanation |
+| `F2.3` | Suggest security deposit | `/list-item` | Value-based suggested range, owner-selected deposit and explicit platform-rule/owner-confirmation caveat |
+| `E1.1` | Guided item photos | `/list-item` | Six view/damage/accessory slots; camera/gallery, previews, reorder, remove and browser-side image compression |
+| `B5.2` | Admin checks listing | `/admin/listing-reviews` | Admin review task is created on submit; approval publishes into `/explore`; reject/corrections record mandatory reason and notify owner in demo SMS inbox |
 | `A3.1` | Handover-day identity reveal | `/admin/bookings`, `/admin/handover-return`; `AdminTablePage` | Admin table scaffolds only; reveal policy is not implemented |
 | `A5.1` | Contact details stay private until payment is verified | `/explore`, `/bookings`; `ListingCard`, `BookingsView` | General pickup area only; no contact details shown |
 | `C5.4` | Agreement acceptance is append-only | `/admin/audit-activity`; `AdminTablePage` | Read-only audit table scaffold; no agreement mutation flow |
@@ -84,4 +91,5 @@ The canonical 56 functionality identifiers and descriptions were not present in 
 | SMS feedback and simulated inbox | `src/components/sms-feedback.tsx`, `src/components/sms-inbox.tsx` |
 | Interactive work list | `src/components/work-list-view.tsx`, `src/lib/store.ts` |
 | Verification and protected documents | `src/components/verification-badge.tsx`, `src/components/protected-nid.tsx`, `src/components/nid-mock-card.tsx`, `src/components/admin-identity-review.tsx` |
+| Listing submission and moderation state | `src/components/listing-wizard.tsx`, `src/components/admin-listing-review.tsx`, `src/lib/store.ts` |
 | Currency formatting | `src/lib/format.ts` |

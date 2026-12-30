@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { seededBookings, type Booking } from "@/lib/data";
+import { seededBookings, type Booking, type Listing } from "@/lib/data";
 
 export type DemoRole = "Guest" | "Renter" | "Owner" | "Admin";
 
@@ -56,12 +56,46 @@ export type WorkTask = {
   actionHref: string;
 };
 
+export type ListingPhotoSlot =
+  | "Front view"
+  | "Back view"
+  | "Side view"
+  | "Important details"
+  | "Existing visible damage"
+  | "Accessories";
+
+export type ListingSubmission = {
+  id: string;
+  title: string;
+  category: string;
+  brand: string;
+  model: string;
+  description: string;
+  condition: string;
+  accessories: string;
+  specifications: string;
+  dailyRent: number;
+  minimumDays: number;
+  maximumDays: number;
+  availableDays: string[];
+  estimatedValue: number;
+  deposit: number;
+  photos: Array<{ slot: ListingPhotoSlot; dataUrl: string }>;
+  owner: string;
+  ownerPhone: string;
+  status: "Pending Admin Review" | "Approved" | "Rejected" | "Corrections Requested";
+  createdAt: string;
+  adminReason: string;
+};
+
 type RentalStore = {
   role: DemoRole;
   bookings: Booking[];
   smsMessages: SmsMessage[];
   smsInboxOpen: boolean;
   workTasks: WorkTask[];
+  listingSubmissions: ListingSubmission[];
+  publishedListings: Listing[];
   phone: string;
   verificationStatus: VerificationStatus;
   verificationName: string;
@@ -85,6 +119,8 @@ type RentalStore = {
   setSmsInboxOpen: (open: boolean) => void;
   resolveTask: (id: string) => void;
   addTask: (task: WorkTask) => void;
+  submitListing: (submission: ListingSubmission) => void;
+  reviewListing: (id: string, status: ListingSubmission["status"], reason: string) => void;
 };
 
 const seedTasks: WorkTask[] = [
@@ -112,6 +148,8 @@ export const useRentalStore = create<RentalStore>()(
       smsMessages: seedSms,
       smsInboxOpen: false,
       workTasks: seedTasks,
+      listingSubmissions: [],
+      publishedListings: [],
       phone: "+880",
       verificationStatus: "Pending",
       verificationName: "Rafi Ahmed",
@@ -163,6 +201,54 @@ export const useRentalStore = create<RentalStore>()(
         })),
       addTask: (task) =>
         set((state) => ({ workTasks: [task, ...state.workTasks] })),
+      submitListing: (submission) =>
+        set((state) => ({
+          listingSubmissions: [submission, ...state.listingSubmissions],
+          workTasks: [{
+            id: `listing-task-${submission.id}`,
+            title: "Review new equipment listing",
+            reference: submission.id,
+            category: "Listing approval",
+            relatedUser: submission.owner,
+            relatedItem: submission.title,
+            createdAt: submission.createdAt,
+            status: "Pending",
+            priority: "Normal",
+            actionHref: "/admin/listing-reviews",
+          }, ...state.workTasks],
+        })),
+      reviewListing: (id, status, reason) =>
+        set((state) => {
+          const submission = state.listingSubmissions.find((item) => item.id === id);
+          const listingSubmissions = state.listingSubmissions.map((item) =>
+            item.id === id ? { ...item, status, adminReason: reason } : item,
+          );
+          const workTasks: WorkTask[] = state.workTasks.map((task) => {
+            if (task.reference !== id) return task;
+            const taskStatus: WorkTask["status"] =
+              status === "Approved" || status === "Rejected" ? "Completed" : "In progress";
+            return { ...task, status: taskStatus };
+          });
+          if (!submission) return { listingSubmissions, workTasks };
+          const approvedListing: Listing = {
+            id: submission.id,
+            name: submission.title,
+            category: submission.category,
+            location: "Mirpur, Dhaka",
+            price: submission.dailyRent,
+            owner: submission.owner,
+            rating: "New",
+            reviews: 0,
+            image: submission.photos[0]?.dataUrl ?? "",
+            badge: "Owner verified",
+            deposit: submission.deposit,
+            estimatedValue: submission.estimatedValue,
+          };
+          const publishedListings = status === "Approved"
+            ? [approvedListing, ...state.publishedListings.filter((item) => item.id !== id)]
+            : state.publishedListings.filter((item) => item.id !== id);
+          return { listingSubmissions, workTasks, publishedListings };
+        }),
     }),
     {
       name: "dhar-demo-state",
@@ -172,6 +258,8 @@ export const useRentalStore = create<RentalStore>()(
         bookings: state.bookings,
         smsMessages: state.smsMessages,
         workTasks: state.workTasks,
+        listingSubmissions: state.listingSubmissions,
+        publishedListings: state.publishedListings,
         phone: state.phone,
         verificationStatus: state.verificationStatus,
         verificationName: state.verificationName,
