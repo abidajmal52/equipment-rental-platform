@@ -6,6 +6,8 @@ import { seededBookings, type Booking } from "@/lib/data";
 
 export type DemoRole = "Guest" | "Renter" | "Owner" | "Admin";
 
+export type VerificationStatus = "Pending" | "Verified" | "Rejected";
+
 export type SmsEvent =
   | "registration-otp"
   | "login-otp"
@@ -60,6 +62,22 @@ type RentalStore = {
   smsMessages: SmsMessage[];
   smsInboxOpen: boolean;
   workTasks: WorkTask[];
+  phone: string;
+  verificationStatus: VerificationStatus;
+  verificationName: string;
+  maskedNid: string;
+  nidDob: string;
+  consentAccepted: boolean;
+  nidFrontCaptured: boolean;
+  nidBackCaptured: boolean;
+  selfieCaptured: boolean;
+  submissionTimestamp: string | null;
+  verificationReason: string;
+  setPhone: (phone: string) => void;
+  setConsentAccepted: (accepted: boolean) => void;
+  setDocumentCaptured: (side: "front" | "back" | "selfie") => void;
+  submitVerification: () => void;
+  setVerificationStatus: (status: VerificationStatus, reason?: string) => void;
   setRole: (role: DemoRole) => void;
   addBooking: (booking: Booking) => void;
   addSmsMessage: (message: SmsMessage) => void;
@@ -94,7 +112,34 @@ export const useRentalStore = create<RentalStore>()(
       smsMessages: seedSms,
       smsInboxOpen: false,
       workTasks: seedTasks,
+      phone: "+880",
+      verificationStatus: "Pending",
+      verificationName: "Rafi Ahmed",
+      maskedNid: "•••• •••• 4281",
+      nidDob: "12 April 1996",
+      consentAccepted: false,
+      nidFrontCaptured: false,
+      nidBackCaptured: false,
+      selfieCaptured: false,
+      submissionTimestamp: null,
+      verificationReason: "",
       setRole: (role) => set({ role }),
+      setPhone: (phone) => set({ phone }),
+      setConsentAccepted: (accepted) => set({ consentAccepted: accepted }),
+      setDocumentCaptured: (side) =>
+        set(() => side === "front"
+          ? { nidFrontCaptured: true }
+          : side === "back"
+            ? { nidBackCaptured: true }
+            : { selfieCaptured: true }),
+      submitVerification: () =>
+        set(() => ({
+          verificationStatus: "Pending",
+          submissionTimestamp: "30 December 2026, ২:২০ PM",
+          verificationReason: "",
+        })),
+      setVerificationStatus: (status, reason = "") =>
+        set({ verificationStatus: status, verificationReason: reason }),
       addBooking: (booking) =>
         set((state) => ({
           bookings: state.bookings.some((item) => item.id === booking.id)
@@ -127,6 +172,17 @@ export const useRentalStore = create<RentalStore>()(
         bookings: state.bookings,
         smsMessages: state.smsMessages,
         workTasks: state.workTasks,
+        phone: state.phone,
+        verificationStatus: state.verificationStatus,
+        verificationName: state.verificationName,
+        maskedNid: state.maskedNid,
+        nidDob: state.nidDob,
+        consentAccepted: state.consentAccepted,
+        nidFrontCaptured: state.nidFrontCaptured,
+        nidBackCaptured: state.nidBackCaptured,
+        selfieCaptured: state.selfieCaptured,
+        submissionTimestamp: state.submissionTimestamp,
+        verificationReason: state.verificationReason,
       }),
     },
   ),

@@ -2,15 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BadgeCheck, Heart, MapPin, Star } from "lucide-react";
+import { Heart, MapPin, Star } from "lucide-react";
 import type { Listing } from "@/lib/data";
 import { formatTaka } from "@/lib/format";
 import { useRentalStore } from "@/lib/store";
+import { VerificationBadge } from "@/components/verification-badge";
 
 export function ListingCard({ listing }: { listing: Listing }) {
   const [saved, setSaved] = useState(false);
   const addBooking = useRentalStore((state) => state.addBooking);
   const router = useRouter();
+  const verificationStatus = useRentalStore((state) => state.verificationStatus);
 
   function requestBooking() {
     const startDate = new Date();
@@ -43,7 +45,7 @@ export function ListingCard({ listing }: { listing: Listing }) {
       <div className="listing-details">
         <div className="listing-name-row"><h3>{listing.name}</h3><span className="rating"><Star size={13} fill="currentColor" /> {listing.rating}</span></div>
         <p className="listing-location"><MapPin size={13} /> {listing.location}</p>
-        <div className="owner-line"><span className="owner-avatar">{listing.owner.charAt(0)}</span><span>{listing.owner.split(" ")[0]}</span><BadgeCheck size={14} className="verified-mark" /><span className="reviews">({listing.reviews})</span></div>
+        <div className="owner-line"><span className="owner-avatar">{listing.owner.charAt(0)}</span><span>{listing.owner.split(" ")[0]}</span><VerificationBadge status={verificationStatus === "Verified" || listing.owner === "Karim Ahmed" ? "Verified" : "Pending"} compact /><span className="reviews">({listing.reviews})</span></div>
         <div className="listing-price-row"><div><strong>{formatTaka(listing.price)}</strong><span> / দিন</span></div><button className="rent-link" type="button" onClick={requestBooking}>অনুরোধ পাঠান <span>→</span></button></div>
       </div>
     </article>

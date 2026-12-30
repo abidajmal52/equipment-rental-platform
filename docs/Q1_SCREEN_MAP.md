@@ -16,6 +16,17 @@ This map traces the implemented Q1 starter screens to their routes and component
 | Account settings | `/settings` | `src/app/(customer)/settings/page.tsx` | `CustomerShell` |
 | Help & support | `/help` | `src/app/(customer)/help/page.tsx` | `CustomerShell` |
 
+## Authentication and identity
+
+| Screen | Route | Route component | Shared components |
+| --- | --- | --- | --- |
+| Sign up with Bangladesh phone | `/auth/signup` | `src/app/auth/signup/page.tsx` | `AuthLayout`, SMS inbox, OTP verification, role switcher |
+| Passwordless login | `/auth/login` | `src/app/auth/login/page.tsx` | `AuthLayout`, SMS inbox, OTP verification |
+| Identity consent | `/verification/consent` | `src/app/(customer)/verification/consent/page.tsx` | Consent checkbox, Zustand verification state |
+| NID front/back capture | `/verification/nid-upload` | `src/app/(customer)/verification/nid-upload/page.tsx` | `ProtectedNid`, `NidMockCard`, upload preview/progress |
+| NID information review | `/verification/nid-review` | `src/app/(customer)/verification/nid-review/page.tsx` | `ProtectedNid`, `NidMockCard`, masked data and manual-review status |
+| Live selfie | `/verification/selfie` | `src/app/(customer)/verification/selfie/page.tsx` | `ProtectedNid`, capture/retake preview, W5.1 task creation |
+
 ## Admin operations
 
 | Screen | Route | Route component | Shared components |
@@ -39,7 +50,15 @@ The request describes 56 Q1 functionalities and gives the range endpoints `W4.2`
 | --- | --- | --- | --- |
 | `W4.2` | SMS for important marketplace steps | `/verification`, demo bar SMS inbox | `SmsFeedback`, `SmsInboxDrawer`, persisted SMS state in `src/lib/store.ts`; Sending, Sent, Failed, resend countdown states |
 | `W5.1` | Admin work list | `/admin`, `/admin/work-list` | Dashboard pending/completed summaries and `WorkListView`; search, category filters, task detail and resolve drawers |
-| `A2.9` | NID privacy and masking | `/profile`, `/verification`; customer route components | Masked sample NID only; no backend authorization |
+| `A1.1` | Sign up with Bangladesh phone | `/auth/signup` | Three-step welcome, OTP, and registration-success flow; 6-digit OTP grid, 2-minute expiry, 3-attempt lockout, and SMS inbox |
+| `A1.3` | Passwordless phone login | `/auth/login` | Phone/OTP flow with loading, inline errors, resend, and profile redirect |
+| `A2.1` | NID consent | `/verification/consent` | Bangla-first consent explanation and required active checkbox |
+| `A2.2` | NID front/back capture | `/verification/nid-upload` | Camera/gallery inputs, framing guidance, preview, retake, progress, success/error states, and mock cards |
+| `A2.3` | Review entered/extracted NID information | `/verification/nid-review` | Masked NID, full-name/DOB fields, document previews, and explicit manual-review status |
+| `A2.5` | Live selfie | `/verification/selfie` | Camera frame, oval guide, capture/retake preview, submission confirmation, and W5.1 task creation |
+| `A2.9` | Protect NID documents | Protected `/verification/nid-*` routes | `ProtectedNid` shows restricted-access and Access Denied states for Guest; public profile/listing surfaces never render full NID data |
+| `A2.6` | Admin approve/refuse identity | `/admin/identity-verification` | Split-screen admin review, approve/reject/resubmission confirmation modals, and mandatory reason |
+| `A2.7` | Verified badge | Profile, listing owners, renter/booking, handover and admin identity | `VerificationBadge` supports pending, verified, and rejected states |
 | `A3.1` | Handover-day identity reveal | `/admin/bookings`, `/admin/handover-return`; `AdminTablePage` | Admin table scaffolds only; reveal policy is not implemented |
 | `A5.1` | Contact details stay private until payment is verified | `/explore`, `/bookings`; `ListingCard`, `BookingsView` | General pickup area only; no contact details shown |
 | `C5.4` | Agreement acceptance is append-only | `/admin/audit-activity`; `AdminTablePage` | Read-only audit table scaffold; no agreement mutation flow |
@@ -64,4 +83,5 @@ The canonical 56 functionality identifiers and descriptions were not present in 
 | Demo rental request action | `src/components/listing-card.tsx`, `src/components/bookings-view.tsx` |
 | SMS feedback and simulated inbox | `src/components/sms-feedback.tsx`, `src/components/sms-inbox.tsx` |
 | Interactive work list | `src/components/work-list-view.tsx`, `src/lib/store.ts` |
+| Verification and protected documents | `src/components/verification-badge.tsx`, `src/components/protected-nid.tsx`, `src/components/nid-mock-card.tsx`, `src/components/admin-identity-review.tsx` |
 | Currency formatting | `src/lib/format.ts` |

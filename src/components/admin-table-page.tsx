@@ -1,5 +1,10 @@
+"use client";
+
 import { ArrowDown, ArrowRight, Download, Search } from "lucide-react";
 import { WorkListView } from "@/components/work-list-view";
+import { AdminIdentityReview } from "@/components/admin-identity-review";
+import { VerificationBadge } from "@/components/verification-badge";
+import { useRentalStore } from "@/lib/store";
 
 const sections = {
   "work-list": { title: "Work List", subtitle: "Review and resolve the oldest pending tasks first.", columns: ["Task", "Reference", "Submitted", "Priority", "Status"], rows: [["NID verification review", "ID-0842 · Mahmud Hasan", "28 Dec, 9:42 AM", "High", "Pending"], ["Listing approval", "LS-0219 · Canon EOS R6", "28 Dec, 10:18 AM", "Normal", "Pending"], ["Manual payout review", "PY-0118 · Karim Ahmed", "28 Dec, 11:05 AM", "Normal", "Pending"], ["Booking dispute call", "DS-0038 · Rafi Ahmed", "28 Dec, 12:25 PM", "High", "In progress"]] },
@@ -17,6 +22,27 @@ type SectionKey = keyof typeof sections;
 
 export function AdminTablePage({ section }: { section: SectionKey }) {
   const content = sections[section];
+  const verificationStatus = useRentalStore((state) => state.verificationStatus);
   if (section === "work-list") return <WorkListView />;
+  if (section === "identity-verification") return <AdminIdentityReview />;
+  if (section === "handover-return") {
+    return (
+      <>
+        <div className="admin-page-title"><div><span className="eyebrow">Custody operations</span><h1>Handover & Return</h1><p>Review pickup and return records. Renter identity is revealed only for handover controls.</p></div></div>
+        <section className="handover-admin-grid">
+          {[
+            ["BK-24019", "Sony A7 III", "Rafi Ahmed", "3 January · 10:00 AM", "5 January · Due"],
+            ["BK-24018", "MacBook Pro 14″", "Nusrat Jahan", "30 December · 2:00 PM", "2 January · Due"],
+            ["BK-24017", "RØDE Wireless GO II", "Tanvir Hasan", "27 December · Complete", "29 December · Complete"],
+          ].map((row) => (
+            <article className="handover-admin-card" key={row[0]}>
+              <div className="handover-card-head"><div><span>{row[0]}</span><strong>{row[1]}</strong></div><VerificationBadge status={row[2] === "Rafi Ahmed" ? verificationStatus : "Verified"} compact /></div>
+              <dl><div><dt>Renter</dt><dd>{row[2]}</dd></div><div><dt>Handover</dt><dd>{row[3]}</dd></div><div><dt>Return</dt><dd>{row[4]}</dd></div></dl>
+            </article>
+          ))}
+        </section>
+      </>
+    );
+  }
   return <><div className="admin-page-title"><div><span className="eyebrow">Marketplace operations</span><h1>{content.title}</h1><p>{content.subtitle}</p></div><button className="button button-outline compact-button"><Download size={15} /> Export</button></div><section className="admin-panel admin-list-panel"><div className="admin-list-toolbar"><div className="admin-search"><Search size={16} /><input placeholder="Search records..." aria-label="Search records" /></div><button className="button button-outline compact-button">All status <ArrowDown size={14} /></button></div><div className="table-scroll"><table className="admin-table large-table"><thead><tr>{content.columns.map((column) => <th key={column}>{column}</th>)}<th /></tr></thead><tbody>{content.rows.map((row) => <tr key={row[0]}>{row.map((value, index) => <td className={index === 0 ? "table-id" : ""} key={`${row[0]}-${index}`}>{value}</td>)}<td><button className="row-action" aria-label={`Open ${row[0]}`}><ArrowRight size={15} /></button></td></tr>)}</tbody></table></div><div className="table-pagination"><span>Showing 1–{content.rows.length} of 24 records</span><button disabled>Previous</button><button>Next <ArrowRight size={13} /></button></div></section></>;
 }
