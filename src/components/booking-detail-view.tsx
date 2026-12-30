@@ -66,6 +66,7 @@ function PaymentWindow({ booking, paymentStatus }: { booking: Booking; paymentSt
 export function BookingDetailView({ bookingId }: { bookingId: string }) {
   const bookings = useRentalStore((state) => state.bookings);
   const payments = useRentalStore((state) => state.payments);
+  const handoverRecords = useRentalStore((state) => state.handoverRecords);
   const role = useRentalStore((state) => state.role);
   const respondToBooking = useRentalStore((state) => state.respondToBooking);
   const addTask = useRentalStore((state) => state.addTask);
@@ -94,6 +95,7 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
   }
   const activeBooking = booking;
   const payment = payments.find((item) => item.bookingId === bookingId);
+  const hasCustodyRecord = Boolean(handoverRecords[bookingId]);
 
   if (role === "Owner" && activeBooking.owner !== "Karim Ahmed") {
     return <main className="page-wrap inner-page narrow-page"><section className="booking-not-found"><LockKeyhole size={20} /><h1>Booking access restricted</h1><p>এই বুকিংটি আপনার Owner demo account-এর সঙ্গে মেলেনি।</p><Link href="/bookings" className="button button-outline">My Bookings</Link></section></main>;
@@ -219,11 +221,18 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
           ) : (
             <section className="booking-detail-card payment-locked-card"><LockKeyhole size={16} /><span>Payment is locked until both parties complete OTP signing of the agreement.</span></section>
           )}
-          {(role === "Owner" || role === "Renter") && booking.paymentStatus === "Paid" && ["Confirmed", "Active rental", "Return pending", "Returned", "Completed"].includes(booking.status) ? (
+          {(role === "Owner" || role === "Renter") && booking.paymentStatus === "Paid" && (booking.status === "Confirmed" || hasCustodyRecord) && ["Confirmed", "Active rental", "Return pending", "Returned", "Completed"].includes(booking.status) ? (
             <section className="booking-detail-card handover-next-step">
               <div className="booking-section-title"><ShieldAlert size={17} /><h2>{booking.status === "Confirmed" ? "Pickup-day handover" : "Handover & custody record"}</h2></div>
               <p>{booking.status === "Confirmed" ? "On the scheduled pickup day, verify identity, document item condition and mutually agree before the rental starts." : "Open the role-restricted handover record. NID details are hidden after custody transfer or return."}</p>
               <Link className="button button-outline" href={`/bookings/${booking.id}/handover`}>{booking.status === "Confirmed" ? "Open handover checklist" : "View custody record"} <ArrowRight size={15} /></Link>
+            </section>
+          ) : null}
+          {(role === "Owner" || role === "Renter") && booking.paymentStatus === "Paid" && (booking.status === "Active rental" || booking.status === "Return pending" || hasCustodyRecord) && ["Active rental", "Return pending", "Returned", "Completed"].includes(booking.status) ? (
+            <section className="booking-detail-card return-next-step">
+              <div className="booking-section-title"><Clock3 size={17} /><h2>{booking.status === "Active rental" ? isOwner ? "Return handoff" : "Start return" : booking.status === "Return pending" ? "Return inspection" : "Return record"}</h2></div>
+              <p>{booking.status === "Active rental" ? isOwner ? "Renter স্থান ও সময় নিশ্চিত করলে একই condition checklist দিয়ে return review করুন।" : "ফেরতের স্থান ও সময় নিশ্চিত করুন; Owner handover-এর একই checklist ও photo angle দিয়ে যাচাই করবেন।" : booking.status === "Return pending" ? "Return inspection, outcome এবং immutable custody log দেখুন।" : "Completed booking-এর return record read-only হিসেবে দেখুন।"}</p>
+              <Link className="button button-outline" href={`/bookings/${booking.id}/return`}>{booking.status === "Active rental" ? isOwner ? "Open return" : "Start Return" : "View return record"} <ArrowRight size={15} /></Link>
             </section>
           ) : null}
         </div>

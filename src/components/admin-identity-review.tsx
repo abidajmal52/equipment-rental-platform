@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { BadgeCheck, CheckCircle2, RotateCcw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import { NidMockCard } from "@/components/nid-mock-card";
 import { VerificationBadge } from "@/components/verification-badge";
@@ -9,6 +10,7 @@ import { useRentalStore } from "@/lib/store";
 type ActionType = "Approve" | "Reject" | "Request Resubmission";
 
 export function AdminIdentityReview() {
+  const role = useRentalStore((state) => state.role);
   const name = useRentalStore((state) => state.verificationName);
   const maskedNid = useRentalStore((state) => state.maskedNid);
   const dob = useRentalStore((state) => state.nidDob);
@@ -19,9 +21,23 @@ export function AdminIdentityReview() {
   const addSmsMessage = useRentalStore((state) => state.addSmsMessage);
   const setSmsInboxOpen = useRentalStore((state) => state.setSmsInboxOpen);
   const updateSmsStatus = useRentalStore((state) => state.updateSmsStatus);
+  const addAuditEvent = useRentalStore((state) => state.addAuditEvent);
   const [action, setAction] = useState<ActionType | null>(null);
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
+  const auditRecorded = useRef(false);
+
+  useEffect(() => {
+    if (role !== "Admin" || auditRecorded.current) return;
+    addAuditEvent({
+      category: "Identity",
+      event: "Admin viewed identity documents",
+      actor: "Admin · System Admin",
+      reference: "ID-Rafi Ahmed",
+      summary: "Authorized manual-review screen opened masked NID details and mock document previews.",
+    });
+    auditRecorded.current = true;
+  }, [addAuditEvent, role]);
 
   function executeAction() {
     if (!reason.trim()) return;
@@ -39,6 +55,10 @@ export function AdminIdentityReview() {
     window.setTimeout(() => updateSmsStatus(id, "Sent"), 900);
     setAction(null);
     setReason("");
+  }
+
+  if (role !== "Admin") {
+    return <section className="booking-not-found admin-nid-denied"><ShieldAlert size={20} /><h1>Access Denied</h1><p>NID documents and identity details are restricted to an authorized Admin demo role.</p><Link className="button button-outline" href="/admin">Return to Admin dashboard</Link></section>;
   }
 
   return (

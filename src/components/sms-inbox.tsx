@@ -2,6 +2,7 @@
 
 import { MessageSquareText, ShieldCheck, X } from "lucide-react";
 import { useRentalStore } from "@/lib/store";
+import { maskPhoneRecipient } from "@/lib/privacy";
 
 export function SmsInboxDrawer() {
   const open = useRentalStore((state) => state.smsInboxOpen);
@@ -25,7 +26,7 @@ export function SmsInboxDrawer() {
               <div className="sms-message-meta"><strong>{message.title}</strong><span className={`sms-delivery ${message.status.toLowerCase()}`}>{message.status === "Sent" ? "পাঠানো" : message.status === "Sending" ? "পাঠানো হচ্ছে" : "ব্যর্থ"}</span></div>
               <p>{message.message}</p>
               {message.otp ? <div className="sms-otp"><span>OTP</span><strong>{message.otp}</strong></div> : null}
-              <small>{message.recipient} · {message.createdAt}</small>
+              <small>{maskPhoneRecipient(message.recipient)} · {message.createdAt}</small>
             </article>
           )) : <div className="sms-empty">কোনো SMS নেই।</div>}
         </div>

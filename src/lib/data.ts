@@ -118,14 +118,24 @@ export type HandoverChecklistItem = {
 
 export type HandoverLogEntry = {
   id: string;
-  type: "Identity matched" | "Identity mismatch" | "Custody transferred";
+  type:
+    | "Identity matched"
+    | "Identity mismatch"
+    | "Custody transferred"
+    | "Return started"
+    | "Return completed"
+    | "Return flagged";
   actor: string;
   at: string;
   giver: string;
   taker: string;
   areaPlace: string;
   checkSummary: string;
+  returnOutcome?: ReturnOutcome;
+  late?: boolean;
 };
+
+export type ReturnOutcome = "All fine" | "New damage" | "Part missing" | "Late";
 
 export type HandoverRecord = {
   bookingId: string;
@@ -139,6 +149,24 @@ export type HandoverRecord = {
   renterAgreedAt?: string;
   startedAt?: string;
   logs: HandoverLogEntry[];
+  returnStartedAt?: string;
+  returnReportedAt?: string;
+  returnLocation?: string;
+  returnLate?: boolean;
+  returnChecklistItems?: HandoverChecklistItem[];
+  returnPhotos?: Record<string, string>;
+  returnOutcome?: ReturnOutcome;
+  returnOutcomeAt?: string;
+};
+
+export type AuditEvent = {
+  id: string;
+  category: "Identity" | "Listing" | "Agreement" | "Payment" | "Handover" | "Return";
+  event: string;
+  actor: string;
+  reference: string;
+  summary: string;
+  at: string;
 };
 
 export const listings: Listing[] = [

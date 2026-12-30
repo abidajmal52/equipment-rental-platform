@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   AlertTriangle, ArrowLeft, ArrowRight, BadgeCheck, Camera, Check,
   CheckCircle2, Clock3, LockKeyhole, MapPin, ShieldCheck, Upload,
@@ -74,6 +74,7 @@ export function BookingHandoverView({ bookingId }: { bookingId: string }) {
   const setTestConfirmed = useRentalStore((state) => state.setHandoverTestConfirmed);
   const capturePhoto = useRentalStore((state) => state.captureHandoverPhoto);
   const agreeToHandover = useRentalStore((state) => state.agreeToHandover);
+  const addAuditEvent = useRentalStore((state) => state.addAuditEvent);
   const mounted = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const booking = bookings.find((item) => item.id === bookingId);
   const listing = useMemo(
@@ -110,11 +111,28 @@ export function BookingHandoverView({ bookingId }: { bookingId: string }) {
   );
   const [photoError, setPhotoError] = useState("");
   const [actionError, setActionError] = useState("");
+  const identityAuditRecorded = useRef(false);
 
   useEffect(() => {
     if (!booking || !isAllowedParty || !handoverDay || !paidAndConfirmed) return;
     initializeHandover(booking.id, checklistLabels, photoSlots);
   }, [booking, checklistLabels, handoverDay, initializeHandover, isAllowedParty, paidAndConfirmed, photoSlots]);
+
+  useEffect(() => {
+    if (!identityVisible || !booking) {
+      identityAuditRecorded.current = false;
+      return;
+    }
+    if (identityAuditRecorded.current) return;
+    addAuditEvent({
+      category: "Handover",
+      event: "Owner viewed limited renter identity",
+      actor: booking.owner,
+      reference: booking.id,
+      summary: "On the Paid handover day, the authorized Owner viewed the verified profile photo and last four NID digits; no full NID data was recorded.",
+    });
+    identityAuditRecorded.current = true;
+  }, [addAuditEvent, booking, identityVisible]);
 
   if (!booking && !mounted) {
     return <main className="page-wrap inner-page"><p>হস্তান্তরের তথ্য লোড হচ্ছে…</p></main>;
