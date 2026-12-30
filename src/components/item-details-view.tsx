@@ -4,7 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight,
-  Clock3, Heart, Info, LockKeyhole, MapPin, Star,
+  Clock3, Heart, Info, LockKeyhole, MapPin, Star, X,
 } from "lucide-react";
 import Link from "next/link";
 import { listings, type Booking } from "@/lib/data";
@@ -174,6 +174,7 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
   const updateSmsStatus = useRentalStore((state) => state.updateSmsStatus);
   const setSmsInboxOpen = useRentalStore((state) => state.setSmsInboxOpen);
   const renterName = useRentalStore((state) => state.verificationName);
+  const renterVerificationStatus = useRentalStore((state) => state.verificationStatus);
   const [activeImage, setActiveImage] = useState(0);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [startDate, setStartDate] = useState("");
@@ -184,6 +185,8 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
   const [rulesAcceptedAt, setRulesAcceptedAt] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [bookingPurpose, setBookingPurpose] = useState("");
   const mounted = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
   const id = itemId;
@@ -203,16 +206,22 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
 
   const bookedKeys = useMemo(() => {
     const dates = new Set<string>();
-    bookings.filter((booking) => booking.itemId === id).forEach((booking) => {
-      if (!booking.startDate || !booking.endDate) return;
-      let date = new Date(`${booking.startDate}T12:00:00`);
-      const end = new Date(`${booking.endDate}T12:00:00`);
-      while (date <= end) {
-        dates.add(dateKey(date));
-        date = addDays(date, 1);
-      }
-    });
-    [4, 5].forEach((offset) => dates.add(dateKey(addDays(new Date(), offset))));
+    bookings
+      .filter((booking) =>
+        booking.itemId === id &&
+        booking.status !== "Rejected" &&
+        booking.status !== "Returned" &&
+        booking.status !== "Completed",
+      )
+      .forEach((booking) => {
+        if (!booking.startDate || !booking.endDate) return;
+        let date = new Date(`${booking.startDate}T12:00:00`);
+        const end = new Date(`${booking.endDate}T12:00:00`);
+        while (date <= end) {
+          dates.add(dateKey(date));
+          date = addDays(date, 1);
+        }
+      });
     return dates;
   }, [bookings, id]);
   const days = daysBetween(startDate, endDate);
@@ -251,7 +260,12 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
     let current = new Date(`${startDate}T12:00:00`);
     const end = new Date(`${key}T12:00:00`);
     while (current <= end) {
-      if (isDateUnavailable(dateKey(current))) {
+      const key = dateKey(current);
+      if (bookedKeys.has(key)) {
+        setError("Booking conflict: এই তারিখগুলোতে অন্য একটি অনুরোধ বা বুকিং আছে। অন্য তারিখ বাছুন।");
+        return;
+      }
+      if (isDateUnavailable(key)) {
         setError("আপনার নির্বাচিত সময়ের মধ্যে বুকড বা অনুপলব্ধ দিন আছে। অন্য তারিখ বাছুন।");
         return;
       }
@@ -278,7 +292,9 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
     let cursor = new Date(`${startDate}T12:00:00`);
     const end = new Date(`${endDate}T12:00:00`);
     while (cursor <= end) {
-      if (isDateUnavailable(dateKey(cursor))) return "নির্বাচিত তারিখে সরঞ্জামটি পাওয়া যাবে না।";
+      const key = dateKey(cursor);
+      if (bookedKeys.has(key)) return "Booking conflict: নির্বাচিত তারিখে অন্য একটি অনুরোধ বা বুকিং আছে।";
+      if (isDateUnavailable(key)) return "নির্বাচিত তারিখে সরঞ্জামটি পাওয়া যাবে না।";
       cursor = addDays(cursor, 1);
     }
     if (startDate === endDate && pickupTime >= returnTime) return "একই দিনে পিকআপের সময় ফেরতের সময়ের আগে হতে হবে।";
@@ -319,8 +335,19 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
       platformFee,
       totalAmountPayable: totalPayable,
       rulesAcceptedAt,
+      renterName,
+      renterPhoto: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=160&h=160&q=80",
+      renterVerificationStatus,
+      purpose: bookingPurpose.trim(),
+      dailyRateSnapshot: item.price,
+      depositSnapshot: deposit,
+      totalAmountSnapshot: totalPayable,
+      priceLocked: false,
     };
-    addBooking(booking);
+    if (!addBooking(booking)) {
+      setError("Booking conflict: এই তারিখগুলো ইতিমধ্যে অনুরোধ বা বুক করা হয়েছে। নতুন তারিখ বাছুন।");
+      return;
+    }
     addTask({
       id: bookingId,
       title: "New rental request",
@@ -345,7 +372,8 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
     });
     setSmsInboxOpen(true);
     window.setTimeout(() => updateSmsStatus(smsId, "Sent"), 900);
-    router.push("/bookings");
+    setReviewOpen(false);
+    router.push(`/bookings/${bookingId}`);
   }
 
   return (
@@ -414,7 +442,7 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
               <small>জামানত আলাদা; রিকোয়েস্ট পাঠানো মানে পেমেন্ট হয়েছে এমন নয়।</small>
             </div>
             <div className="privacy-banner"><LockKeyhole size={17} /><p><strong>Contact details stay private</strong><br />এখন শুধু এলাকা দেখা যাচ্ছে। পেমেন্ট Paid নিশ্চিত হলে পিকআপের ফোন ও সঠিক ঠিকানা জানানো হবে।</p></div>
-            <button className="item-request-button" type="button" disabled={!canRequest} onClick={requestBooking}>Continue to Request <ArrowRight size={16} /></button>
+            <button className="item-request-button" type="button" disabled={!canRequest} onClick={() => setReviewOpen(true)}>Continue to Request <ArrowRight size={16} /></button>
             {!rulesAccepted ? <small className="request-helper">তারিখ বৈধ করুন এবং Rental Rules-এ সম্মতি দিন।</small> : null}
             {rulesAcceptedAt ? <small className="acceptance-time">Rules accepted · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(rulesAcceptedAt))}</small> : null}
             <div className="no-chat-note"><CalendarDays size={14} /> যোগাযোগ ও পিকআপের ব্যবস্থা বুকিং নিশ্চিত হওয়ার পর নির্ধারিত হবে।</div>
@@ -422,6 +450,27 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
           <Link href="/help" className="item-help-link"><Clock3 size={14} /> Cancellation & rental help</Link>
         </aside>
       </div>
+      {reviewOpen ? (
+        <div className="modal-backdrop item-request-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReviewOpen(false); }}>
+          <section className="item-request-review" role="dialog" aria-modal="true" aria-labelledby="request-review-title">
+            <button className="request-review-close" type="button" aria-label="Close request review" onClick={() => setReviewOpen(false)}><X size={18} /></button>
+            <span className="eyebrow">C4.1 · Final review</span>
+            <h2 id="request-review-title">Review your rental request</h2>
+            <p className="request-review-intro">অনুরোধ পাঠানোর আগে তারিখ, খরচ ও মালিকের তথ্য নিশ্চিত করুন। মালিক গ্রহণ না করা পর্যন্ত এটি কেবল অনুরোধ।</p>
+            <div className="request-review-item"><div className="request-review-photo" style={{ backgroundImage: `url("${item.image}")` }} /><div><strong>{item.name}</strong><span>{item.owner} · {item.location}</span></div></div>
+            <dl className="request-review-facts">
+              <div><dt>Rental dates</dt><dd>{formatDate(startDate)} – {formatDate(endDate)} · {pickupTime} to {returnTime}</dd></div>
+              <div><dt>Rental price</dt><dd>{formatTaka(rentalCost)} ({days} days)</dd></div>
+              <div><dt>Security deposit</dt><dd>{formatTaka(deposit)}</dd></div>
+              <div className="request-review-total"><dt>Total amount</dt><dd>{formatTaka(totalPayable)}</dd></div>
+              <div><dt>Request status</dt><dd>Pending owner decision</dd></div>
+            </dl>
+            <label className="request-purpose-field"><span>Booking purpose</span><textarea rows={3} maxLength={240} value={bookingPurpose} onChange={(event) => setBookingPurpose(event.target.value)} placeholder="যেমন: একদিনের পারিবারিক অনুষ্ঠানের ছবি তোলা" /></label>
+            {error ? <p className="request-review-error" role="alert">{error}</p> : null}
+            <button className="item-request-button" type="button" disabled={!bookingPurpose.trim()} onClick={requestBooking}>Send rental request <ArrowRight size={16} /></button>
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 }

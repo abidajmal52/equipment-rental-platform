@@ -8,7 +8,9 @@ This map traces the implemented Q1 starter screens to their routes and component
 | --- | --- | --- | --- |
 | Home | `/` | `src/app/(customer)/page.tsx` | `CustomerShell`, dynamic approved listings, `ListingCard`; verified owners, transparent rent/deposit and payment-review messaging |
 | Explore rentals | `/explore` | `src/app/(customer)/explore/page.tsx` | `ExploreView`, dynamic approved listings, `ListingCard`; search, filters, area, daily rent, deposit note, Verified owner badge |
-| My bookings | `/bookings` | `src/app/(customer)/bookings/page.tsx` | `BookingsView` |
+| My bookings | `/bookings` | `src/app/(customer)/bookings/page.tsx` | `BookingsView`; role-aware eight-tab booking hub and request/status cards |
+| Booking details | `/bookings/[id]` | `src/app/(customer)/bookings/[id]/page.tsx` | `BookingDetailView`; request confirmation, owner review/decision, price lock, agreement progress, payment gate |
+| Digital rental agreement | `/bookings/[id]/agreement` | `src/app/(customer)/bookings/[id]/agreement/page.tsx` | `BookingAgreementView`; printable agreement, dual OTP signing, append-only acceptance record |
 | List an item | `/list-item` | `src/app/(customer)/list-item/page.tsx` | `ListingWizard`; Verified-only gate; four-step category, details/preview, rent/value/deposit, guided-photo flow |
 | Profile | `/profile` | `src/app/(customer)/profile/page.tsx` | `CustomerShell`, Zustand demo store |
 | Notifications | `/notifications` | `src/app/(customer)/notifications/page.tsx` | `CustomerShell` |
@@ -76,7 +78,15 @@ The request describes 56 Q1 functionalities and gives the range endpoints `W4.2`
 | `F1.1` | Show who pays | `/items/[id]`; responsibility table | Separates renter and owner responsibilities, deposit, agreed charges, new damage, loss, and pre-existing photographed damage |
 | `C3.1` | Show rental rules | `/items/[id]`; `RentalRules` | Scrollable rules cover rental duration, pickup, item condition, deposit, common cancellation, payment, handover/return, and mutual responsibilities |
 | `C3.4` | Accept rental rules | `/items/[id]`; `RentalRules`, `ItemDetailsView` | Request remains disabled until valid dates and explicit unchecked-by-default acceptance; acceptance timestamp is stored with the booking request |
-| `C5.4` | Agreement acceptance is append-only | `/admin/audit-activity`; `AdminTablePage` | Read-only audit table scaffold; no agreement mutation flow |
+| `C4.1` | Send a rental request | `/items/[id]` → `/bookings/[id]` | Final request review shows item, dates/times, total, deposit, owner, purpose, and pending status; submission ends in a request confirmation detail view |
+| `C1.4` | Stop double booking | `/items/[id]`; `AccessCalendar`, `useRentalStore.addBooking` | Requested/accepted date ranges are immediately marked unavailable; overlapping attempts show a booking-conflict alert and are rejected by the store action |
+| `C4.9` | My Bookings | `/bookings`, `/bookings/[id]` | Role-aware booking hub with All, Pending, Accepted, Payment pending, Active rental, Return pending, Completed, and Rejected tabs; item, parties, date, total, status, and details |
+| `C2.8` | Keep the agreed price fixed | `/bookings/[id]`; `BookingDetailView` | Daily rate, deposit, rental total, and payable total are snapshotted on request and locked on owner acceptance; listing edits do not change the booking |
+| `C4.3` | Owner reviews renter | `/bookings/[id]`; `BookingDetailView` | Owner sees renter name/photo, verification badge/status, rental purpose, dates, and item; owner UI explicitly denies NID document access |
+| `C4.4` | Owner accepts or refuses request | `/bookings/[id]`; `BookingDetailView` | Acceptance and reason-required refusal confirmation update booking state, release refused dates, and send W4.2 booking-update SMS |
+| `C5.1` | Auto-filled rental agreement | `/bookings/[id]/agreement`; `BookingAgreementView` | Printable agreement captures parties, item, schedule, locked cost, payment, pickup/return, rules, and responsibilities |
+| `C5.3` | Dual OTP agreement signing | `/bookings/[id]/agreement`; `AgreementSignerPanel`, SMS inbox | Owner and Renter must review, explicitly accept, receive separate 6-digit SMS OTPs, and verify each signature |
+| `C5.4` | Agreement acceptance is append-only | `/bookings/[id]/agreement`; `BookingAgreementView` | Acceptance record displays version, booking reference, both timestamps, and OTP verification; signatures cannot be edited or deleted, and payment remains locked until both sign |
 | `D1.4` | One payment per booking; prevent duplicate initiation | `/admin/payments`, `/admin/bookings`; `AdminTablePage` | Payment/booking views only; no payment initiation |
 | `E2.5` | Handover cannot skip required checklist items | `/admin/handover-return`; `AdminTablePage` | Handover list scaffold only; checklist flow is not implemented |
 | `E3.6` | Example code reference (description not supplied) | No reliable mapping can be made from the supplied description | Awaiting requirement register |
@@ -95,7 +105,7 @@ The canonical 56 functionality identifiers and descriptions were not present in 
 | Customer responsive header and bottom navigation | `src/components/customer-shell.tsx` |
 | Admin responsive operations navigation | `src/components/admin-shell.tsx` |
 | Demo role persistence and seeded bookings | `src/lib/store.ts`, `src/lib/data.ts` |
-| Rental request and immutable rules acceptance timestamp | `src/components/item-details-view.tsx`, `src/components/bookings-view.tsx`, `src/lib/data.ts`, `src/lib/store.ts` |
+| Booking request, double-booking guard, fixed-price snapshot, agreement state, and audit timestamps | `src/components/item-details-view.tsx`, `src/components/bookings-view.tsx`, `src/components/booking-detail-view.tsx`, `src/components/booking-agreement-view.tsx`, `src/lib/data.ts`, `src/lib/store.ts` |
 | SMS feedback and simulated inbox | `src/components/sms-feedback.tsx`, `src/components/sms-inbox.tsx` |
 | Interactive work list | `src/components/work-list-view.tsx`, `src/lib/store.ts` |
 | Verification and protected documents | `src/components/verification-badge.tsx`, `src/components/protected-nid.tsx`, `src/components/nid-mock-card.tsx`, `src/components/admin-identity-review.tsx` |

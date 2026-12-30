@@ -113,7 +113,11 @@ type RentalStore = {
   submitVerification: () => void;
   setVerificationStatus: (status: VerificationStatus, reason?: string) => void;
   setRole: (role: DemoRole) => void;
-  addBooking: (booking: Booking) => void;
+  addBooking: (booking: Booking) => boolean;
+  respondToBooking: (id: string, response: "Accepted" | "Rejected", reason?: string) => void;
+  markAgreementReviewed: (id: string, signer: "owner" | "renter") => void;
+  setAgreementOtp: (id: string, signer: "owner" | "renter", code: string, sentAt: string) => void;
+  verifyAgreementOtp: (id: string, signer: "owner" | "renter", code: string, signedAt: string) => boolean;
   addSmsMessage: (message: SmsMessage) => void;
   updateSmsStatus: (id: string, status: SmsStatus) => void;
   setSmsInboxOpen: (open: boolean) => void;
@@ -142,7 +146,7 @@ const seedSms: SmsMessage[] = [
 
 export const useRentalStore = create<RentalStore>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       role: "Guest",
       bookings: seededBookings,
       smsMessages: seedSms,
@@ -178,12 +182,83 @@ export const useRentalStore = create<RentalStore>()(
         })),
       setVerificationStatus: (status, reason = "") =>
         set({ verificationStatus: status, verificationReason: reason }),
-      addBooking: (booking) =>
+      addBooking: (booking) => {
+        const overlaps = get().bookings.some((existing) => {
+          if (
+            !booking.itemId ||
+            !booking.startDate ||
+            !booking.endDate ||
+            existing.itemId !== booking.itemId ||
+            !existing.startDate ||
+            !existing.endDate ||
+            existing.status === "Rejected" ||
+            existing.status === "Returned" ||
+            existing.status === "Completed"
+          ) return false;
+          return booking.startDate <= existing.endDate && booking.endDate >= existing.startDate;
+        });
+        if (overlaps || get().bookings.some((item) => item.id === booking.id)) return false;
+        set((state) => ({ bookings: [booking, ...state.bookings] }));
+        return true;
+      },
+      respondToBooking: (id, response, reason = "") =>
         set((state) => ({
-          bookings: state.bookings.some((item) => item.id === booking.id)
-            ? state.bookings
-            : [booking, ...state.bookings],
+          bookings: state.bookings.map((booking) => {
+            if (booking.id !== id || booking.status !== "Awaiting confirmation") return booking;
+            return response === "Accepted"
+              ? {
+                  ...booking,
+                  status: "Accepted",
+                  priceLocked: true,
+                  priceLockedAt: new Date().toISOString(),
+                  dailyRateSnapshot: booking.dailyRateSnapshot ?? (booking.rentalDays ? booking.price / booking.rentalDays : booking.price),
+                  depositSnapshot: booking.depositSnapshot ?? booking.depositAmount ?? 0,
+                  totalAmountSnapshot: booking.totalAmountSnapshot ?? booking.totalAmountPayable ?? booking.price,
+                }
+              : { ...booking, status: "Rejected", decisionReason: reason };
+          }),
         })),
+      markAgreementReviewed: (id, signer) =>
+        set((state) => ({
+          bookings: state.bookings.map((booking) => {
+            if (booking.id !== id || booking.status !== "Accepted") return booking;
+            const field = signer === "owner" ? "ownerAgreementReviewedAt" : "renterAgreementReviewedAt";
+            return booking[field] ? booking : { ...booking, [field]: new Date().toISOString() };
+          }),
+        })),
+      setAgreementOtp: (id, signer, code, sentAt) =>
+        set((state) => ({
+          bookings: state.bookings.map((booking) => {
+            if (booking.id !== id || booking.status !== "Accepted") return booking;
+            return signer === "owner"
+              ? booking.ownerSignedAt ? booking : { ...booking, ownerOtpCode: code, ownerOtpSentAt: sentAt }
+              : booking.renterSignedAt ? booking : { ...booking, renterOtpCode: code, renterOtpSentAt: sentAt };
+          }),
+        })),
+      verifyAgreementOtp: (id, signer, code, signedAt) => {
+        let verified = false;
+        set((state) => {
+          const target = state.bookings.find((booking) => booking.id === id);
+          if (!target || target.status !== "Accepted") return state;
+          const codeMatches = signer === "owner" ? target.ownerOtpCode === code : target.renterOtpCode === code;
+          const reviewed = signer === "owner" ? target.ownerAgreementReviewedAt : target.renterAgreementReviewedAt;
+          const alreadySigned = signer === "owner" ? target.ownerSignedAt : target.renterSignedAt;
+          if (!codeMatches || !reviewed || alreadySigned) return state;
+          verified = true;
+          return {
+            bookings: state.bookings.map((booking) => {
+              if (booking.id !== id) return booking;
+              const signedBooking = signer === "owner"
+                ? { ...booking, ownerSignedAt: signedAt, ownerOtpCode: undefined }
+                : { ...booking, renterSignedAt: signedAt, renterOtpCode: undefined };
+              return signedBooking.ownerSignedAt && signedBooking.renterSignedAt
+                ? { ...signedBooking, status: "Payment pending" }
+                : signedBooking;
+            }),
+          };
+        });
+        return verified;
+      },
       addSmsMessage: (message) =>
         set((state) => ({ smsMessages: [message, ...state.smsMessages] })),
       updateSmsStatus: (id, status) =>

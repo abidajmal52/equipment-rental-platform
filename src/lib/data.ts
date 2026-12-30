@@ -29,7 +29,17 @@ export type Booking = {
   start: string;
   end: string;
   price: number;
-  status: "Confirmed" | "Awaiting pickup" | "Awaiting confirmation" | "Returned";
+  status:
+    | "Confirmed"
+    | "Awaiting pickup"
+    | "Awaiting confirmation"
+    | "Accepted"
+    | "Payment pending"
+    | "Active rental"
+    | "Return pending"
+    | "Rejected"
+    | "Completed"
+    | "Returned";
   paymentStatus: "Paid" | "Pending";
   image: string;
   itemId?: string;
@@ -42,6 +52,24 @@ export type Booking = {
   platformFee?: number;
   totalAmountPayable?: number;
   rulesAcceptedAt?: string;
+  renterName?: string;
+  renterPhoto?: string;
+  renterVerificationStatus?: "Pending" | "Verified" | "Rejected";
+  purpose?: string;
+  dailyRateSnapshot?: number;
+  depositSnapshot?: number;
+  totalAmountSnapshot?: number;
+  priceLocked?: boolean;
+  priceLockedAt?: string;
+  decisionReason?: string;
+  ownerAgreementReviewedAt?: string;
+  renterAgreementReviewedAt?: string;
+  ownerOtpCode?: string;
+  renterOtpCode?: string;
+  ownerOtpSentAt?: string;
+  renterOtpSentAt?: string;
+  ownerSignedAt?: string;
+  renterSignedAt?: string;
 };
 
 export const listings: Listing[] = [
@@ -143,6 +171,20 @@ export const seededBookings: Booking[] = [
     status: "Confirmed",
     paymentStatus: "Paid",
     image: listings[0].image,
+    itemId: "sony-a7iii",
+    startDate: "2027-01-03",
+    endDate: "2027-01-05",
+    rentalDays: 3,
+    dailyRateSnapshot: 1800,
+    depositSnapshot: 8000,
+    depositAmount: 8000,
+    platformFee: 0,
+    totalAmountSnapshot: 13400,
+    totalAmountPayable: 13400,
+    priceLocked: true,
+    priceLockedAt: "2026-12-30T11:05:00.000Z",
+    renterName: "Rafi Ahmed",
+    renterVerificationStatus: "Verified",
   },
   {
     id: "BK-24003",
@@ -155,5 +197,11 @@ export const seededBookings: Booking[] = [
     status: "Returned",
     paymentStatus: "Paid",
     image: listings[5].image,
+    itemId: "dji-mini",
+    startDate: "2026-12-28",
+    endDate: "2026-12-29",
+    rentalDays: 1,
+    renterName: "Rafi Ahmed",
+    renterVerificationStatus: "Pending",
   },
 ];
