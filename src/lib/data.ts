@@ -26,6 +26,8 @@ export type Booking = {
   listing: string;
   owner: string;
   location: string;
+  pickupPhone?: string;
+  pickupAddress?: string;
   start: string;
   end: string;
   price: number;
@@ -70,6 +72,37 @@ export type Booking = {
   renterOtpSentAt?: string;
   ownerSignedAt?: string;
   renterSignedAt?: string;
+  paymentDeadlineAt?: string;
+};
+
+export type PaymentProvider = "bKash" | "Nagad" | "Card hosted gateway";
+export type PaymentSimulationOutcome = "success" | "pending" | "failed";
+export type PaymentStatus =
+  | "Payment successful"
+  | "Payment pending"
+  | "Payment failed"
+  | "Payment cancelled"
+  | "Payment verification required";
+
+export type Payment = {
+  id: string;
+  bookingId: string;
+  transactionReference: string;
+  provider: PaymentProvider;
+  amount: number;
+  rentalAmount: number;
+  depositAmount: number;
+  platformFee: number;
+  status: PaymentStatus;
+  verificationResult?: "Verified" | "Verification failed" | "Pending";
+  simulationOutcome: PaymentSimulationOutcome;
+  providerConfirmsHold: boolean;
+  heldFundsConfirmed: boolean;
+  settlementStatus: "Pending manual settlement" | "Settled";
+  refundStatus: "Not requested" | "Pending review" | "Processed";
+  refundAmount?: number;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export const listings: Listing[] = [
@@ -165,6 +198,8 @@ export const seededBookings: Booking[] = [
     listing: "Sony A7 III + 50mm lens",
     owner: "Karim Ahmed",
     location: "Mirpur, Dhaka",
+    pickupPhone: "+880 1712 345 428",
+    pickupAddress: "Road 4, Mirpur-10, Dhaka",
     start: "3 January",
     end: "5 January",
     price: 5400,
@@ -185,12 +220,16 @@ export const seededBookings: Booking[] = [
     priceLockedAt: "2026-12-30T11:05:00.000Z",
     renterName: "Rafi Ahmed",
     renterVerificationStatus: "Verified",
+    ownerSignedAt: "2026-12-30T10:56:00.000Z",
+    renterSignedAt: "2026-12-30T11:05:00.000Z",
   },
   {
     id: "BK-24003",
     listing: "DJI Mini 3 Pro Fly More",
     owner: "Sadia Rahman",
     location: "Gulshan, Dhaka",
+    pickupPhone: "+880 1800 000 019",
+    pickupAddress: "Gulshan, Dhaka · exact pickup point shared after payment",
     start: "28 December",
     end: "29 December",
     price: 4400,
@@ -201,7 +240,55 @@ export const seededBookings: Booking[] = [
     startDate: "2026-12-28",
     endDate: "2026-12-29",
     rentalDays: 1,
+    depositAmount: 10000,
+    totalAmountPayable: 14400,
+    totalAmountSnapshot: 14400,
+    depositSnapshot: 10000,
+    dailyRateSnapshot: 4400,
+    priceLocked: true,
     renterName: "Rafi Ahmed",
     renterVerificationStatus: "Pending",
+  },
+];
+
+export const seededPayments: Payment[] = [
+  {
+    id: "PM-BK-24019",
+    bookingId: "BK-24019",
+    transactionReference: "BKASH-DEMO-24019",
+    provider: "bKash",
+    amount: 13400,
+    rentalAmount: 5400,
+    depositAmount: 8000,
+    platformFee: 0,
+    status: "Payment successful",
+    verificationResult: "Verified",
+    simulationOutcome: "success",
+    providerConfirmsHold: false,
+    heldFundsConfirmed: false,
+    settlementStatus: "Pending manual settlement",
+    refundStatus: "Not requested",
+    createdAt: "2026-12-30T11:10:00.000Z",
+    updatedAt: "2026-12-30T11:11:00.000Z",
+  },
+  {
+    id: "PM-BK-24003",
+    bookingId: "BK-24003",
+    transactionReference: "NAGAD-DEMO-24003",
+    provider: "Nagad",
+    amount: 14400,
+    rentalAmount: 4400,
+    depositAmount: 10000,
+    platformFee: 0,
+    status: "Payment successful",
+    verificationResult: "Verified",
+    simulationOutcome: "success",
+    providerConfirmsHold: false,
+    heldFundsConfirmed: false,
+    settlementStatus: "Pending manual settlement",
+    refundStatus: "Pending review",
+    refundAmount: 10000,
+    createdAt: "2026-12-28T08:30:00.000Z",
+    updatedAt: "2026-12-30T05:00:00.000Z",
   },
 ];

@@ -1,5 +1,5 @@
-import { AdminTablePage } from "@/components/admin-table-page";
+import { AdminPaymentsView } from "@/components/admin-payments-view";
 
 export default function PaymentsPage() {
-  return <AdminTablePage section="payments" />;
+  return <AdminPaymentsView />;
 }

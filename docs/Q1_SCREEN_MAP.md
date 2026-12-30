@@ -9,8 +9,10 @@ This map traces the implemented Q1 starter screens to their routes and component
 | Home | `/` | `src/app/(customer)/page.tsx` | `CustomerShell`, dynamic approved listings, `ListingCard`; verified owners, transparent rent/deposit and payment-review messaging |
 | Explore rentals | `/explore` | `src/app/(customer)/explore/page.tsx` | `ExploreView`, dynamic approved listings, `ListingCard`; search, filters, area, daily rent, deposit note, Verified owner badge |
 | My bookings | `/bookings` | `src/app/(customer)/bookings/page.tsx` | `BookingsView`; role-aware eight-tab booking hub and request/status cards |
-| Booking details | `/bookings/[id]` | `src/app/(customer)/bookings/[id]/page.tsx` | `BookingDetailView`; request confirmation, owner review/decision, price lock, agreement progress, payment gate |
+| Booking details | `/bookings/[id]` | `src/app/(customer)/bookings/[id]/page.tsx` | `BookingDetailView`; request confirmation, owner review/decision, price lock, dual-signature payment gate, 2-hour payment window, role-aware paid status and post-payment pickup contact |
 | Digital rental agreement | `/bookings/[id]/agreement` | `src/app/(customer)/bookings/[id]/agreement/page.tsx` | `BookingAgreementView`; printable agreement, dual OTP signing, append-only acceptance record |
+| Safe payment checkout | `/bookings/[id]/pay` | `src/app/(customer)/bookings/[id]/pay/page.tsx` | `PaymentCheckoutView`; bKash/Nagad/card hosted-gateway simulation, transparent BDT total, no raw credentials, one-payment guard |
+| Payment result and verification | `/bookings/[id]/payment-status` | `src/app/(customer)/bookings/[id]/payment-status/page.tsx` | `PaymentStatusView`, `PaymentHoldStatus`; five provider result states, active status check, transaction mapping and honest settlement/hold state |
 | List an item | `/list-item` | `src/app/(customer)/list-item/page.tsx` | `ListingWizard`; Verified-only gate; four-step category, details/preview, rent/value/deposit, guided-photo flow |
 | Profile | `/profile` | `src/app/(customer)/profile/page.tsx` | `CustomerShell`, Zustand demo store |
 | Notifications | `/notifications` | `src/app/(customer)/notifications/page.tsx` | `CustomerShell` |
@@ -39,7 +41,7 @@ This map traces the implemented Q1 starter screens to their routes and component
 | Identity Verification | `/admin/identity-verification` | `src/app/admin/identity-verification/page.tsx` | `AdminShell`, `AdminTablePage` |
 | Listing Reviews | `/admin/listing-reviews` | `src/app/admin/listing-reviews/page.tsx` | `AdminShell`, `AdminListingReview`; guided-photo/item/rent/deposit review, reason modal, approve/reject/corrections |
 | Bookings | `/admin/bookings` | `src/app/admin/bookings/page.tsx` | `AdminShell`, `AdminTablePage` |
-| Payments | `/admin/payments` | `src/app/admin/payments/page.tsx` | `AdminShell`, `AdminTablePage` |
+| Payments | `/admin/payments` | `src/app/admin/payments/page.tsx` | `AdminShell`, `AdminPaymentsView`; 1-to-1 payment register, transaction/hold/settlement visibility, manual refund and settlement review rows linked to W5.1 |
 | Handover and Return | `/admin/handover-return` | `src/app/admin/handover-return/page.tsx` | `AdminShell`, `AdminTablePage` |
 | User Management | `/admin/users` | `src/app/admin/users/page.tsx` | `AdminShell`, `AdminTablePage` |
 | Notifications | `/admin/notifications` | `src/app/admin/notifications/page.tsx` | `AdminShell`, `AdminTablePage` |
@@ -87,7 +89,13 @@ The request describes 56 Q1 functionalities and gives the range endpoints `W4.2`
 | `C5.1` | Auto-filled rental agreement | `/bookings/[id]/agreement`; `BookingAgreementView` | Printable agreement captures parties, item, schedule, locked cost, payment, pickup/return, rules, and responsibilities |
 | `C5.3` | Dual OTP agreement signing | `/bookings/[id]/agreement`; `AgreementSignerPanel`, SMS inbox | Owner and Renter must review, explicitly accept, receive separate 6-digit SMS OTPs, and verify each signature |
 | `C5.4` | Agreement acceptance is append-only | `/bookings/[id]/agreement`; `BookingAgreementView` | Acceptance record displays version, booking reference, both timestamps, and OTP verification; signatures cannot be edited or deleted, and payment remains locked until both sign |
-| `D1.4` | One payment per booking; prevent duplicate initiation | `/admin/payments`, `/admin/bookings`; `AdminTablePage` | Payment/booking views only; no payment initiation |
+| `C4.8` | Pay to confirm booking | `/bookings/[id]`; `BookingDetailView`, `PaymentWindow` | Pay CTA appears only after both OTP signatures; 2-hour countdown begins with the second signature and expires without silently confirming the booking |
+| `D1.3` | Pay on a safe page | `/bookings/[id]/pay`; `PaymentCheckoutView` | bKash, Nagad and hosted-card simulations; booking/item/cost summary and security indicators; never requests or stores PIN/card credentials |
+| `D1.4` | One payment per booking; prevent duplicate initiation | `/bookings/[id]/pay`, `/bookings/[id]/payment-status`, `/admin/payments`; `useRentalStore.beginPayment` | Payment ID is stable 1-to-1 with Booking ID; pending/verification/success states block duplicates; failed/cancelled retries reuse the same Payment ID |
+| `D2.1` | Show payment result | `/bookings/[id]/payment-status`; `PaymentStatusView` | Payment successful, pending, failed, cancelled, and verification-required result states display Booking ID, Payment ID, and transaction reference |
+| `D2.2` | Actively verify payment | `/bookings/[id]/payment-status`; `PaymentStatusView`, demo bar | Checking state queries the simulated provider and returns Verified, Verification failed, or Pending; screenshots and redirects never confirm payment |
+| `D2.3` | Show paid status to both parties and admins | `/bookings/[id]`, `/admin/payments`; `BookingDetailView`, `AdminPaymentsView` | Renter sees amount/TrxID/hold state; Owner sees confirmed payment and pending settlement; pickup contact unlocks only after Paid; no credentials are shown |
+| `D3.1` | Hold funds only when the provider confirms the arrangement | `/bookings/[id]`, `/bookings/[id]/payment-status`, `/admin/payments`; `PaymentHoldStatus` | Funds on Hold appears only after successful verification plus explicit provider hold confirmation; otherwise the UI says Payment Verified — Pending Manual Settlement; settlement/refund reviews are W5.1 tasks |
 | `E2.5` | Handover cannot skip required checklist items | `/admin/handover-return`; `AdminTablePage` | Handover list scaffold only; checklist flow is not implemented |
 | `E3.6` | Example code reference (description not supplied) | No reliable mapping can be made from the supplied description | Awaiting requirement register |
 | `E4.4` | Q1 range end (functionality description not supplied) | Shared customer and admin route groups | Route shells only |
@@ -104,8 +112,8 @@ The canonical 56 functionality identifiers and descriptions were not present in 
 | Brand, semantic colors, and typography tokens | `src/app/globals.css`, `src/app/layout.tsx` |
 | Customer responsive header and bottom navigation | `src/components/customer-shell.tsx` |
 | Admin responsive operations navigation | `src/components/admin-shell.tsx` |
-| Demo role persistence and seeded bookings | `src/lib/store.ts`, `src/lib/data.ts` |
-| Booking request, double-booking guard, fixed-price snapshot, agreement state, and audit timestamps | `src/components/item-details-view.tsx`, `src/components/bookings-view.tsx`, `src/components/booking-detail-view.tsx`, `src/components/booking-agreement-view.tsx`, `src/lib/data.ts`, `src/lib/store.ts` |
+| Demo role persistence, seeded bookings and 1-to-1 payment records | `src/lib/store.ts`, `src/lib/data.ts` |
+| Booking request, double-booking guard, fixed-price snapshot, agreement and payment state, 2-hour deadline, duplicate-payment guard, and audit timestamps | `src/components/item-details-view.tsx`, `src/components/bookings-view.tsx`, `src/components/booking-detail-view.tsx`, `src/components/booking-agreement-view.tsx`, `src/components/payment-checkout-view.tsx`, `src/components/payment-status-view.tsx`, `src/lib/data.ts`, `src/lib/store.ts` |
 | SMS feedback and simulated inbox | `src/components/sms-feedback.tsx`, `src/components/sms-inbox.tsx` |
 | Interactive work list | `src/components/work-list-view.tsx`, `src/lib/store.ts` |
 | Verification and protected documents | `src/components/verification-badge.tsx`, `src/components/protected-nid.tsx`, `src/components/nid-mock-card.tsx`, `src/components/admin-identity-review.tsx` |

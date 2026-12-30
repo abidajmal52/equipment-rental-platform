@@ -319,6 +319,8 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
       listing: item.name,
       owner: item.owner,
       location: item.location,
+      pickupPhone: item.owner === "Karim Ahmed" ? "+880 1712 345 428" : "+880 1800 000 019",
+      pickupAddress: item.owner === "Karim Ahmed" ? "Road 4, Mirpur-10, Dhaka" : `${item.location} · Exact point to confirm by phone`,
       start: formatDate(startDate),
       end: formatDate(endDate),
       price: rentalCost,

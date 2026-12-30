@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { seededBookings, type Booking, type Listing } from "@/lib/data";
+import { seededBookings, seededPayments, type Booking, type Listing, type Payment, type PaymentProvider, type PaymentSimulationOutcome } from "@/lib/data";
 
 export type DemoRole = "Guest" | "Renter" | "Owner" | "Admin";
 
@@ -56,6 +56,8 @@ export type WorkTask = {
   actionHref: string;
 };
 
+const paymentInProgressStatuses = new Set<Payment["status"]>(["Payment pending", "Payment verification required"]);
+
 export type ListingPhotoSlot =
   | "Front view"
   | "Back view"
@@ -91,6 +93,9 @@ export type ListingSubmission = {
 type RentalStore = {
   role: DemoRole;
   bookings: Booking[];
+  payments: Payment[];
+  paymentSimulationOutcome: PaymentSimulationOutcome;
+  paymentSimulationHeldFundsConfirmed: boolean;
   smsMessages: SmsMessage[];
   smsInboxOpen: boolean;
   workTasks: WorkTask[];
@@ -113,6 +118,12 @@ type RentalStore = {
   submitVerification: () => void;
   setVerificationStatus: (status: VerificationStatus, reason?: string) => void;
   setRole: (role: DemoRole) => void;
+  setPaymentSimulationOutcome: (outcome: PaymentSimulationOutcome) => void;
+  setPaymentSimulationHeldFundsConfirmed: (confirmed: boolean) => void;
+  beginPayment: (bookingId: string, provider: PaymentProvider) => string | null;
+  cancelPayment: (bookingId: string, provider: PaymentProvider) => void;
+  verifyPayment: (bookingId: string) => void;
+  ensurePaymentDeadline: (bookingId: string) => void;
   addBooking: (booking: Booking) => boolean;
   respondToBooking: (id: string, response: "Accepted" | "Rejected", reason?: string) => void;
   markAgreementReviewed: (id: string, signer: "owner" | "renter") => void;
@@ -136,6 +147,8 @@ const seedTasks: WorkTask[] = [
   { id: "6", title: "Prepare handover checklist", reference: "BK-24018", category: "Handover", relatedUser: "Nusrat Jahan", relatedItem: "MacBook Pro 14″ · M2", createdAt: "2026-12-30 12:35", status: "Pending", priority: "Normal", actionHref: "/admin/handover-return" },
   { id: "7", title: "Review returned RØDE microphone", reference: "BK-24017", category: "Return review", relatedUser: "Tanvir Hasan", relatedItem: "RØDE Wireless GO II", createdAt: "2026-12-30 13:02", status: "Pending", priority: "High", actionHref: "/admin/handover-return" },
   { id: "8", title: "Manual owner payout review", reference: "PY-0118", category: "Financial settlement", relatedUser: "Karim Ahmed", relatedItem: "Sony A7 III rentals", createdAt: "2026-12-30 13:40", status: "Pending", priority: "Normal", actionHref: "/admin/payments" },
+  { id: "settlement-BK-24019", title: "Manual owner settlement review", reference: "BK-24019", category: "Financial settlement", relatedUser: "Karim Ahmed", relatedItem: "Sony A7 III + 50mm lens", createdAt: "2026-12-30 11:11", status: "Pending", priority: "Normal", actionHref: "/admin/payments" },
+  { id: "refund-BK-24003", title: "Security deposit refund review", reference: "BK-24003", category: "Financial settlement", relatedUser: "Rafi Ahmed", relatedItem: "DJI Mini 3 Pro Fly More", createdAt: "2026-12-30 05:00", status: "Pending", priority: "High", actionHref: "/admin/payments" },
   { id: "9", title: "Identity verification completed", reference: "ID-0839", category: "Identity verification", relatedUser: "Sadia Rahman", relatedItem: "Bangladesh NID + live selfie", createdAt: "2026-12-29 16:20", status: "Completed", priority: "Normal", actionHref: "/admin/identity-verification" },
 ];
 
@@ -149,6 +162,9 @@ export const useRentalStore = create<RentalStore>()(
     (set, get) => ({
       role: "Guest",
       bookings: seededBookings,
+      payments: seededPayments,
+      paymentSimulationOutcome: "success",
+      paymentSimulationHeldFundsConfirmed: false,
       smsMessages: seedSms,
       smsInboxOpen: false,
       workTasks: seedTasks,
@@ -182,6 +198,172 @@ export const useRentalStore = create<RentalStore>()(
         })),
       setVerificationStatus: (status, reason = "") =>
         set({ verificationStatus: status, verificationReason: reason }),
+      setPaymentSimulationOutcome: (paymentSimulationOutcome) => set({ paymentSimulationOutcome }),
+      setPaymentSimulationHeldFundsConfirmed: (paymentSimulationHeldFundsConfirmed) => set({ paymentSimulationHeldFundsConfirmed }),
+      ensurePaymentDeadline: (bookingId) =>
+        set((state) => ({
+          bookings: state.bookings.map((booking) => {
+            if (booking.id !== bookingId || booking.paymentDeadlineAt || !booking.ownerSignedAt || !booking.renterSignedAt) return booking;
+            const lastSignature = Math.max(Date.parse(booking.ownerSignedAt), Date.parse(booking.renterSignedAt));
+            return Number.isFinite(lastSignature)
+              ? { ...booking, paymentDeadlineAt: new Date(lastSignature + 2 * 60 * 60 * 1000).toISOString() }
+              : booking;
+          }),
+        })),
+      beginPayment: (bookingId, provider) => {
+        let paymentId: string | null = null;
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const existing = state.payments.find((item) => item.bookingId === bookingId);
+          if (
+            state.role !== "Renter" ||
+            !booking ||
+            !booking.ownerSignedAt ||
+            !booking.renterSignedAt ||
+            booking.status !== "Payment pending" ||
+            booking.paymentStatus === "Paid" ||
+            (booking.paymentDeadlineAt && Date.parse(booking.paymentDeadlineAt) <= Date.now()) ||
+            (existing && (existing.status === "Payment successful" || paymentInProgressStatuses.has(existing.status)))
+          ) return state;
+
+          const now = new Date().toISOString();
+          paymentId = existing?.id ?? `PM-${booking.id}`;
+          const payment: Payment = {
+            id: paymentId,
+            bookingId,
+            transactionReference: `${provider.replaceAll(" ", "").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`,
+            provider,
+            amount: booking.totalAmountSnapshot ?? booking.totalAmountPayable ?? booking.price + (booking.depositAmount ?? 0),
+            rentalAmount: booking.price,
+            depositAmount: booking.depositSnapshot ?? booking.depositAmount ?? 0,
+            platformFee: booking.platformFee ?? 0,
+            status: state.paymentSimulationOutcome === "success"
+              ? "Payment verification required"
+              : state.paymentSimulationOutcome === "pending"
+                ? "Payment pending"
+                : "Payment failed",
+            verificationResult: state.paymentSimulationOutcome === "failed" ? "Verification failed" : undefined,
+            simulationOutcome: state.paymentSimulationOutcome,
+            providerConfirmsHold: state.paymentSimulationHeldFundsConfirmed,
+            heldFundsConfirmed: false,
+            settlementStatus: "Pending manual settlement",
+            refundStatus: existing?.refundStatus ?? "Not requested",
+            createdAt: existing?.createdAt ?? now,
+            updatedAt: now,
+          };
+          const taskId = `payment-${bookingId}`;
+          const paymentTask: WorkTask = {
+            id: taskId,
+            title: "Verify booking payment",
+            reference: payment.id,
+            category: "Payment verification",
+            relatedUser: booking.renterName ?? "Renter",
+            relatedItem: booking.listing,
+            createdAt: now.slice(0, 16).replace("T", " "),
+            status: payment.status === "Payment failed" ? "Completed" : "Pending",
+            priority: "High",
+            actionHref: "/admin/payments",
+          };
+          const workTasks = state.workTasks.some((task) => task.id === taskId)
+            ? state.workTasks.map((task) => task.id === taskId ? paymentTask : task)
+            : [paymentTask, ...state.workTasks];
+          return {
+            payments: existing
+              ? state.payments.map((item) => item.bookingId === bookingId ? payment : item)
+              : [payment, ...state.payments],
+            workTasks,
+          };
+        });
+        return paymentId;
+      },
+      cancelPayment: (bookingId, provider) =>
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const existing = state.payments.find((item) => item.bookingId === bookingId);
+          if (!booking || booking.paymentStatus === "Paid" || existing?.status === "Payment successful") return state;
+          const now = new Date().toISOString();
+          const payment: Payment = {
+            id: existing?.id ?? `PM-${booking.id}`,
+            bookingId,
+            transactionReference: existing?.transactionReference ?? `${provider.replaceAll(" ", "").toUpperCase()}-${Date.now().toString(36).toUpperCase()}`,
+            provider: existing?.provider ?? provider,
+            amount: booking.totalAmountSnapshot ?? booking.totalAmountPayable ?? booking.price + (booking.depositAmount ?? 0),
+            rentalAmount: booking.price,
+            depositAmount: booking.depositSnapshot ?? booking.depositAmount ?? 0,
+            platformFee: booking.platformFee ?? 0,
+            status: "Payment cancelled",
+            simulationOutcome: existing?.simulationOutcome ?? state.paymentSimulationOutcome,
+            providerConfirmsHold: false,
+            heldFundsConfirmed: false,
+            settlementStatus: "Pending manual settlement",
+            refundStatus: existing?.refundStatus ?? "Not requested",
+            createdAt: existing?.createdAt ?? now,
+            updatedAt: now,
+          };
+          const taskId = `payment-${bookingId}`;
+          return {
+            payments: existing
+              ? state.payments.map((item) => item.bookingId === bookingId ? payment : item)
+              : [payment, ...state.payments],
+            workTasks: state.workTasks.map((task) => task.id === taskId ? { ...task, status: "Completed" } : task),
+          };
+        }),
+      verifyPayment: (bookingId) =>
+        set((state) => {
+          const payment = state.payments.find((item) => item.bookingId === bookingId);
+          const canRecheckFailure = payment?.status === "Payment failed" && payment.verificationResult === "Verification failed";
+          if (!payment || (!paymentInProgressStatuses.has(payment.status) && !canRecheckFailure)) return state;
+          const now = new Date().toISOString();
+          if (state.paymentSimulationOutcome === "pending") {
+            return {
+              payments: state.payments.map((item) => item.bookingId === bookingId
+                ? { ...item, status: "Payment pending", verificationResult: "Pending", updatedAt: now }
+                : item),
+            };
+          }
+
+          const verified = state.paymentSimulationOutcome === "success";
+          const payments = state.payments.map((item) => item.bookingId === bookingId
+            ? {
+                ...item,
+                status: verified ? "Payment successful" as const : "Payment failed" as const,
+                verificationResult: verified ? "Verified" as const : "Verification failed" as const,
+                simulationOutcome: state.paymentSimulationOutcome,
+                heldFundsConfirmed: verified && item.providerConfirmsHold,
+                updatedAt: now,
+              }
+            : item);
+          const taskId = `payment-${bookingId}`;
+          const workTasks: WorkTask[] = state.workTasks.map((task) =>
+            task.id === taskId ? { ...task, status: "Completed" } : task,
+          );
+          if (verified && !workTasks.some((task) => task.id === `settlement-${bookingId}`)) {
+            const booking = state.bookings.find((item) => item.id === bookingId);
+            if (booking) {
+              workTasks.unshift({
+                id: `settlement-${bookingId}`,
+                title: "Manual owner settlement review",
+                reference: bookingId,
+                category: "Financial settlement",
+                relatedUser: booking.owner,
+                relatedItem: booking.listing,
+                createdAt: now.slice(0, 16).replace("T", " "),
+                status: "Pending",
+                priority: "Normal",
+                actionHref: "/admin/payments",
+              });
+            }
+          }
+          return {
+            payments,
+            bookings: verified
+              ? state.bookings.map((booking) => booking.id === bookingId
+                ? { ...booking, status: "Confirmed", paymentStatus: "Paid" }
+                : booking)
+              : state.bookings,
+            workTasks,
+          };
+        }),
       addBooking: (booking) => {
         const overlaps = get().bookings.some((existing) => {
           if (
@@ -252,7 +434,11 @@ export const useRentalStore = create<RentalStore>()(
                 ? { ...booking, ownerSignedAt: signedAt, ownerOtpCode: undefined }
                 : { ...booking, renterSignedAt: signedAt, renterOtpCode: undefined };
               return signedBooking.ownerSignedAt && signedBooking.renterSignedAt
-                ? { ...signedBooking, status: "Payment pending" }
+                ? {
+                    ...signedBooking,
+                    status: "Payment pending",
+                    paymentDeadlineAt: booking.paymentDeadlineAt ?? new Date(Date.parse(signedAt) + 2 * 60 * 60 * 1000).toISOString(),
+                  }
                 : signedBooking;
             }),
           };
@@ -336,9 +522,23 @@ export const useRentalStore = create<RentalStore>()(
     {
       name: "dhar-demo-state",
       storage: createJSONStorage(() => localStorage),
+      merge: (persistedState, currentState) => {
+        if (!persistedState || typeof persistedState !== "object") return currentState;
+        const persisted = persistedState as Partial<RentalStore>;
+        const workTasks = persisted.workTasks ?? currentState.workTasks;
+        const knownTaskIds = new Set(workTasks.map((task) => task.id));
+        return {
+          ...currentState,
+          ...persisted,
+          workTasks: [...workTasks, ...currentState.workTasks.filter((task) => !knownTaskIds.has(task.id))],
+        };
+      },
       partialize: (state) => ({
         role: state.role,
         bookings: state.bookings,
+        payments: state.payments,
+        paymentSimulationOutcome: state.paymentSimulationOutcome,
+        paymentSimulationHeldFundsConfirmed: state.paymentSimulationHeldFundsConfirmed,
         smsMessages: state.smsMessages,
         workTasks: state.workTasks,
         listingSubmissions: state.listingSubmissions,
