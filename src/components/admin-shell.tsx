@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Activity, Bell, CalendarDays, ChevronDown, ClipboardList, CreditCard, LayoutDashboard, LifeBuoy, Menu, PackageCheck, ShieldCheck, Users, Workflow } from "lucide-react";
 import { RoleSwitcher } from "@/components/role-switcher";
-import { SmsInboxDrawer } from "@/components/sms-inbox";
 
 const adminLinks = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -31,9 +30,8 @@ export function AdminShell({ children }: Readonly<{ children: React.ReactNode }>
       </aside>
       <div className="admin-main">
         <header className="admin-topbar"><div className="admin-breadcrumb"><span>Operations</span><span>/</span><strong>{adminLinks.find((link) => link.href === pathname)?.label ?? "Dashboard"}</strong></div><div className="admin-top-actions"><RoleSwitcher /><button className="icon-button" aria-label="Notifications"><Bell size={18} /><span className="notification-dot" /></button><span className="admin-avatar small-avatar">SA</span></div></header>
-        <div className="admin-content">{children}</div>
+        <main className="admin-content">{children}</main>
       </div>
-      <SmsInboxDrawer />
     </div>
   );
 }

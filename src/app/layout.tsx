@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Hind_Siliguri, Inter } from "next/font/google";
+import { SmsInboxDrawer } from "@/components/sms-inbox";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -25,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="bn" className={`${hindSiliguri.variable} ${inter.variable}`}>
-      <body>{children}</body>
+    <html lang="bn" data-scroll-behavior="smooth" className={`${hindSiliguri.variable} ${inter.variable}`}>
+      <body>{children}<SmsInboxDrawer /></body>
     </html>
   );
 }

@@ -8,6 +8,7 @@ import {
   FileText, LockKeyhole, MapPin, ShieldAlert, UserRound, X,
 } from "lucide-react";
 import { formatTaka } from "@/lib/format";
+import { formatBangladeshDateTime } from "@/lib/rental-time";
 import { useRentalStore } from "@/lib/store";
 import { VerificationBadge } from "@/components/verification-badge";
 import { PaymentHoldStatus, PaymentStatusBadge } from "@/components/payment-ui";
@@ -28,7 +29,7 @@ function bookingStatus(booking: Booking) {
 
 function timeStamp(value?: string) {
   return value
-    ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+    ? formatBangladeshDateTime(value)
     : "অপেক্ষমাণ";
 }
 

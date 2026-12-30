@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, LockKeyhole, Printer, ShieldCheck } from "lucide-react";
 import { formatTaka } from "@/lib/format";
+import { formatBangladeshDateTime } from "@/lib/rental-time";
 import { useRentalStore } from "@/lib/store";
 import type { Booking } from "@/lib/data";
 
@@ -13,7 +14,7 @@ const subscribeToHydration = () => () => {};
 
 function dateTime(value?: string) {
   return value
-    ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+    ? formatBangladeshDateTime(value)
     : "অপেক্ষমাণ";
 }
 

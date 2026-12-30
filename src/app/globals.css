@@ -7,6 +7,7 @@
   --canvas: #f8f8f4;
   --charcoal: #202923;
   --muted: #747c77;
+  --muted-accessible: #6b746e;
   --white: #ffffff;
   --amber: #a96713;
   --amber-bg: #fff4df;
@@ -24,6 +25,7 @@
   --color-canvas: var(--canvas);
   --color-charcoal: var(--charcoal);
   --color-muted: var(--muted);
+  --color-muted-accessible: var(--muted-accessible);
   --color-pending: var(--amber);
   --color-critical: var(--red);
   --color-success: var(--success);
@@ -126,7 +128,7 @@ button {
 
 .brand-word small {
   margin-top: 5px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-family: var(--font-inter), sans-serif;
   font-size: 8px;
   font-weight: 600;
@@ -484,7 +486,7 @@ button {
 
 .category-tile small {
   margin-top: 2px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-family: var(--font-inter), sans-serif;
   font-size: 10px;
 }
@@ -608,7 +610,7 @@ button {
   align-items: center;
   gap: 4px;
   margin: 8px 0 12px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 12px;
 }
 
@@ -653,7 +655,7 @@ button {
 }
 
 .listing-price-row > div > span {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
 }
 
@@ -751,7 +753,7 @@ button {
 
 .page-heading p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 15px;
   line-height: 1.8;
 }
@@ -870,7 +872,7 @@ button {
   gap: 9px;
   border: 1px dashed #d5ddd6;
   border-radius: 8px;
-  color: var(--muted);
+  color: var(--muted-accessible);
 }
 
 .empty-state svg {
@@ -1009,7 +1011,7 @@ button {
   margin-top: 13px;
   padding-top: 11px;
   border-top: 1px solid #eef0ed;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
 }
 
@@ -1099,7 +1101,7 @@ button {
 
 .profile-copy p {
   margin: 0 0 8px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 12px;
 }
 
@@ -1170,7 +1172,7 @@ button {
 
 .settings-label small {
   margin-top: 2px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-family: var(--font-inter), var(--font-hind), sans-serif;
   font-size: 10px;
 }
@@ -1265,7 +1267,7 @@ button {
 
 .status-line small {
   margin-top: 3px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-family: var(--font-inter), var(--font-hind), sans-serif;
   font-size: 10px;
 }
@@ -1288,7 +1290,7 @@ button {
 }
 
 .masked-id small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
 }
 
@@ -2442,6 +2444,37 @@ button {
     gap: 8px;
     font-size: 10px;
   }
+
+  .admin-top-actions {
+    gap: 7px;
+  }
+
+  .admin-top-actions .role-label,
+  .admin-top-actions .sms-inbox-button span,
+  .admin-top-actions .payment-demo-trigger span,
+  .admin-top-actions .small-avatar {
+    display: none;
+  }
+
+  .admin-top-actions .role-switcher {
+    gap: 4px;
+    padding-left: 7px;
+  }
+
+  .admin-top-actions .role-switcher select {
+    max-width: 95px;
+  }
+
+  .admin-top-actions .sms-inbox-button,
+  .admin-top-actions .payment-demo-trigger {
+    width: 30px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .admin-top-actions .icon-button {
+    width: 31px;
+  }
 }
 
 @media (max-width: 760px) {
@@ -3451,7 +3484,7 @@ button {
 .payment-demo-popover > label:not(.payment-demo-hold) {
   display: grid;
   gap: 5px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
 }
 
@@ -3479,7 +3512,7 @@ button {
 }
 
 .payment-demo-popover small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
   line-height: 1.55;
 }
@@ -5616,7 +5649,35 @@ button {
   }
 
   .auth-header .demo-bar-actions {
-    max-width: 175px;
+    width: 175px;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: 3px;
+  }
+
+  .auth-header .demo-bar-actions > .role-switcher {
+    min-width: 0;
+    gap: 4px;
+    padding: 0 8px;
+  }
+
+  .auth-header .role-label,
+  .auth-header .sms-inbox-button span,
+  .auth-header .payment-demo-trigger span {
+    display: none;
+  }
+
+  .auth-header .role-switcher select {
+    max-width: 75px;
+    font-size: 10px;
+  }
+
+  .auth-header .sms-inbox-button,
+  .auth-header .payment-demo-trigger {
+    width: 30px;
+    min-width: 30px;
+    justify-content: center;
+    padding: 0;
   }
 
   .auth-main {
@@ -5799,7 +5860,7 @@ button {
 
 .listing-wizard-heading p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 12px;
 }
 
@@ -7165,7 +7226,7 @@ button {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 13px;
     font-weight: 650;
   }
@@ -7375,7 +7436,7 @@ button {
   }
 
   .eyebrow {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
     font-weight: 750;
     letter-spacing: 0.08em;
@@ -7391,7 +7452,7 @@ button {
     border: 1px solid var(--border);
     border-radius: 50%;
     background: white;
-    color: var(--muted);
+    color: var(--muted-accessible);
     cursor: pointer;
   }
 
@@ -7405,7 +7466,7 @@ button {
     flex-wrap: wrap;
     gap: 7px;
     margin-top: 12px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 13px;
   }
 
@@ -7444,7 +7505,7 @@ button {
   }
 
   .item-owner-row > div:nth-child(2) span {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 11px;
   }
 
@@ -7525,7 +7586,7 @@ button {
   }
 
   .booking-summary-price > div > span {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 12px;
   }
 
@@ -7539,7 +7600,7 @@ button {
 
   .summary-deposit {
     margin: 5px 0 16px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 11px;
   }
 
@@ -7620,7 +7681,7 @@ button {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
   }
 
@@ -7795,7 +7856,7 @@ button {
   .full-cost-breakdown small {
     display: block;
     margin-top: 9px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
     line-height: 1.55;
   }
@@ -7853,7 +7914,7 @@ button {
   .acceptance-time {
     display: block;
     margin-top: 8px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
     text-align: center;
   }
@@ -7867,7 +7928,7 @@ button {
     align-items: flex-start;
     gap: 6px;
     margin-top: 13px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
     line-height: 1.5;
   }
@@ -7893,7 +7954,7 @@ button {
 
   .cost-rules-heading p {
     margin: 7px 0 16px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 12px;
     line-height: 1.65;
   }
@@ -8022,7 +8083,7 @@ button {
   }
 
   .rules-acceptance small {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
     line-height: 1.5;
   }
@@ -8042,7 +8103,7 @@ button {
 
   .item-not-found p {
     margin: 0 0 8px;
-    color: var(--muted);
+    color: var(--muted-accessible);
   }
 
   @media (max-width: 900px) {
@@ -8312,7 +8373,7 @@ button {
   }
 
   .booking-hub-total {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
   }
 
@@ -8390,7 +8451,7 @@ button {
     border: 1px dashed #d8dfd9;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.7);
-    color: var(--muted);
+    color: var(--muted-accessible);
     text-align: center;
   }
 
@@ -8450,7 +8511,7 @@ button {
   .booking-detail-hero p,
   .agreement-page-heading p {
     margin: 0;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 12px;
     line-height: 1.65;
   }
@@ -8509,7 +8570,7 @@ button {
     align-items: center;
     gap: 5px;
     margin: 0;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 11px;
   }
 
@@ -8526,7 +8587,7 @@ button {
   }
 
   .booking-counterparty small {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
   }
 
@@ -8581,7 +8642,7 @@ button {
 
   .booking-fact-grid span,
   .booking-parties-card > div span {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
   }
 
@@ -8624,7 +8685,7 @@ button {
   }
 
   .renter-review-profile > div > span:not(.verification-badge) {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
   }
 
@@ -8840,7 +8901,7 @@ button {
   .locked-price-card > small {
     display: block;
     margin-top: 11px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
     line-height: 1.55;
   }
@@ -9000,7 +9061,7 @@ button {
   }
 
   .request-review-item span {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
   }
 
@@ -9021,7 +9082,7 @@ button {
   }
 
   .request-review-facts dt {
-    color: var(--muted);
+    color: var(--muted-accessible);
   }
 
   .request-review-facts dd {
@@ -9170,7 +9231,7 @@ button {
   }
 
   .agreement-parties small {
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 8px;
   }
 
@@ -9395,7 +9456,7 @@ button {
     display: grid;
     justify-items: start;
     gap: 8px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 10px;
     line-height: 1.6;
   }
@@ -9423,7 +9484,7 @@ button {
     display: flex;
     justify-content: space-between;
     gap: 10px;
-    color: var(--muted);
+    color: var(--muted-accessible);
     font-size: 9px;
   }
 
@@ -9677,7 +9738,7 @@ button {
 
 .payment-page-heading p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 13px;
   line-height: 1.7;
 }
@@ -9726,7 +9787,7 @@ button {
 .payment-booking-card p,
 .payment-panel-heading p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -9827,7 +9888,7 @@ button {
 }
 
 .payment-provider small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -9908,7 +9969,7 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -9952,7 +10013,7 @@ button {
 
 .payment-id-map span,
 .payment-reference-list dt {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -9968,7 +10029,7 @@ button {
 }
 
 .payment-id-map small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
   line-height: 1.5;
 }
@@ -10019,7 +10080,7 @@ button {
 .payment-simulation-caption,
 .payment-error {
   margin: 9px 0 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
   line-height: 1.55;
 }
@@ -10098,7 +10159,7 @@ button {
 
 .payment-result-card > p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -10151,7 +10212,7 @@ button {
   margin: 0;
   padding-top: 11px;
   border-top: 1px solid #edf0ec;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -10199,7 +10260,7 @@ button {
 }
 
 .payment-hold-card dt {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -10235,7 +10296,7 @@ button {
 }
 
 .booking-payment-mapping > div span {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
 }
 
@@ -10271,7 +10332,7 @@ button {
 
 .payment-window-card p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -10333,7 +10394,7 @@ button {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -10379,7 +10440,7 @@ button {
 
 .payment-admin-table td > small {
   margin-top: 4px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
   font-weight: 400;
   overflow-wrap: anywhere;
@@ -10421,7 +10482,7 @@ button {
 
 .payment-review-copy span,
 .payment-review-copy small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
   overflow-wrap: anywhere;
 }
@@ -10429,7 +10490,7 @@ button {
 .payment-admin-empty {
   margin: 0;
   padding: 18px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
 }
 
@@ -10438,7 +10499,7 @@ button {
   align-items: flex-start;
   gap: 8px;
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -10545,7 +10606,7 @@ button {
 .handover-page-heading p,
 .handover-panel-heading p {
   margin: 7px 0 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   line-height: 1.65;
 }
 
@@ -10583,7 +10644,7 @@ button {
 
 .handover-gate-card p {
   margin: 5px 0 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -10658,7 +10719,7 @@ button {
 }
 
 .handover-identity-person > span:last-child {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
 }
 
@@ -10791,7 +10852,7 @@ button {
 .handover-active-card small {
   display: block;
   margin: 3px 0 7px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 12px;
 }
 
@@ -11052,7 +11113,7 @@ button {
 }
 
 .handover-test-confirmation small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -11094,7 +11155,7 @@ button {
 .handover-photo-pair > div > span {
   display: block;
   margin-bottom: 5px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
 }
 
@@ -11177,7 +11238,7 @@ button {
 
 .handover-agree-panel > p {
   margin: 12px 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -11205,7 +11266,7 @@ button {
 .handover-agree-panel > small {
   display: block;
   margin-top: 9px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
   line-height: 1.6;
 }
@@ -11231,7 +11292,7 @@ button {
 
 .handover-location-card > span {
   margin-top: 5px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -11306,7 +11367,7 @@ button {
 }
 
 .handover-log-title time {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -11323,7 +11384,7 @@ button {
 }
 
 .handover-log-facts span {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
 }
 
@@ -11348,7 +11409,7 @@ button {
   padding: 13px;
   border: 1px dashed #dfe5df;
   border-radius: 8px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   background: #fafbf9;
   font-size: 11px;
 }
@@ -11358,7 +11419,7 @@ button {
   align-items: flex-start;
   gap: 6px;
   margin: 10px 0 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
   line-height: 1.5;
 }
@@ -11429,7 +11490,7 @@ button {
 }
 
 .admin-handover-alert-copy small {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
 }
 
@@ -11636,7 +11697,7 @@ button {
 .return-page-heading p {
   max-width: 700px;
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -11784,7 +11845,7 @@ button {
 .return-section-heading p {
   max-width: 620px;
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -11896,7 +11957,7 @@ button {
   justify-content: space-between;
   padding-top: 10px;
   border-top: 1px solid #e8ece8;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -11915,7 +11976,7 @@ button {
 
 .admin-live-count {
   flex: 0 0 auto;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -11947,7 +12008,7 @@ button {
 }
 
 .admin-booking-facts dt {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -11990,7 +12051,7 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 10px;
 }
 
@@ -12094,7 +12155,7 @@ button {
 .admin-audit-copy small,
 .admin-audit-copy p {
   margin: 0;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
   line-height: 1.5;
 }
@@ -12184,7 +12245,7 @@ button {
 }
 
 .admin-return-checks span {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
 }
 
@@ -12202,7 +12263,7 @@ button {
 .admin-return-evidence-empty {
   display: grid;
   place-items: center;
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 9px;
 }
 
@@ -12236,7 +12297,7 @@ button {
 }
 
 .admin-return-photo-grid figure > span {
-  color: var(--muted);
+  color: var(--muted-accessible);
   font-size: 8px;
 }
 

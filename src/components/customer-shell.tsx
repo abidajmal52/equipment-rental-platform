@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { Bell, CalendarDays, Compass, House, Plus, UserRound } from "lucide-react";
 import { RoleSwitcher } from "@/components/role-switcher";
-import { SmsInboxDrawer } from "@/components/sms-inbox";
 
 const primaryLinks = [
   { href: "/", label: "হোম", english: "Home", icon: House },
@@ -44,7 +43,6 @@ export function CustomerShell({ children }: Readonly<{ children: React.ReactNode
       <div className="mobile-role"><Suspense fallback={<span className="role-switcher-fallback" />}><RoleSwitcher /></Suspense></div>
       {children}
       <Suspense fallback={<NavigationFallback mobile />}><MobileNavigation /></Suspense>
-      <SmsInboxDrawer />
       <footer className="site-footer"><span>© ২০২৫ ধার · ভরসার ভিত্তিতে ভাড়া</span><span>ঢাকা, বাংলাদেশ</span><Link href="/help">সহায়তা ও নিরাপত্তা</Link></footer>
     </>
   );

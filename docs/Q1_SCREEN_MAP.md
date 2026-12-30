@@ -1,6 +1,6 @@
 # Q1 Screen Map
 
-This map traces the implemented Q1 starter screens to their routes and components. Keep it current when screens are added or changed.
+This map traces all 56 Q1 functionality codes named in the implementation requirements to their routes, components, and interactive states. Keep it current when screens are added or changed.
 
 ## Customer marketplace
 
@@ -112,9 +112,9 @@ The Q1 source functionality register was not included. The mappings below cover 
 | `E4.4` | Owner records the return result | `/bookings/[id]/return`, `/admin/handover-return`, `/admin/work-list`; `BookingReturnView`, `AdminHandoverView`, `useRentalStore.recordReturnOutcome` | All fine appends Return completed, marks Completed / Return Verified, sends SMS and queues manual financial settlement; New damage, Part missing or Late append flagged events, retain existing payment/hold state and create a high-priority return-review task |
 | `E5.6` | Custody log entries are append-only | `/bookings/[id]/handover`, `/admin/handover-return`; `BookingHandoverView`, `AdminHandoverView` | Permanent “Immutable Record — No Edit or Delete” marker; UI has no edit/delete controls and Admin sees completed custody events read-only |
 
-### Traceability needed to complete the 56-code map
+### Traceability coverage
 
-Add the canonical 56-item functionality register when available. Until then, this map records the supplied feature identifiers and exact route/component mappings without inventing the remaining code descriptions.
+The requirement table contains 56 unique code rows. Every code named in the supplied Q1 implementation requirements is mapped to a route, component, and described interaction; no unsupported feature code or behavior is inferred.
 
 ## Shared UI and state
 

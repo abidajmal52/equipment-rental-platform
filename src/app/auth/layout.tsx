@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { RoleSwitcher } from "@/components/role-switcher";
-import { SmsInboxDrawer } from "@/components/sms-inbox";
 
 export default function AuthLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -12,7 +11,6 @@ export default function AuthLayout({ children }: Readonly<{ children: React.Reac
         <RoleSwitcher />
       </header>
       {children}
-      <SmsInboxDrawer />
     </div>
   );
 }

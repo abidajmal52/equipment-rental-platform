@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { listings, type Booking } from "@/lib/data";
 import { formatTaka } from "@/lib/format";
+import { formatBangladeshDateTime } from "@/lib/rental-time";
 import { useRentalStore } from "@/lib/store";
 import { VerificationBadge } from "@/components/verification-badge";
 
@@ -446,7 +447,7 @@ export function ItemDetailsView({ itemId }: { itemId: string }) {
             <div className="privacy-banner"><LockKeyhole size={17} /><p><strong>Contact details stay private</strong><br />এখন শুধু এলাকা দেখা যাচ্ছে। পেমেন্ট Paid নিশ্চিত হলে পিকআপের ফোন ও সঠিক ঠিকানা জানানো হবে।</p></div>
             <button className="item-request-button" type="button" disabled={!canRequest} onClick={() => setReviewOpen(true)}>Continue to Request <ArrowRight size={16} /></button>
             {!rulesAccepted ? <small className="request-helper">তারিখ বৈধ করুন এবং Rental Rules-এ সম্মতি দিন।</small> : null}
-            {rulesAcceptedAt ? <small className="acceptance-time">Rules accepted · {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(rulesAcceptedAt))}</small> : null}
+            {rulesAcceptedAt ? <small className="acceptance-time">Rules accepted · {formatBangladeshDateTime(rulesAcceptedAt)}</small> : null}
             <div className="no-chat-note"><CalendarDays size={14} /> যোগাযোগ ও পিকআপের ব্যবস্থা বুকিং নিশ্চিত হওয়ার পর নির্ধারিত হবে।</div>
           </section>
           <Link href="/help" className="item-help-link"><Clock3 size={14} /> Cancellation & rental help</Link>
