@@ -219,6 +219,13 @@ export function BookingDetailView({ bookingId }: { bookingId: string }) {
           ) : (
             <section className="booking-detail-card payment-locked-card"><LockKeyhole size={16} /><span>Payment is locked until both parties complete OTP signing of the agreement.</span></section>
           )}
+          {(role === "Owner" || role === "Renter") && booking.paymentStatus === "Paid" && ["Confirmed", "Active rental", "Return pending", "Returned", "Completed"].includes(booking.status) ? (
+            <section className="booking-detail-card handover-next-step">
+              <div className="booking-section-title"><ShieldAlert size={17} /><h2>{booking.status === "Confirmed" ? "Pickup-day handover" : "Handover & custody record"}</h2></div>
+              <p>{booking.status === "Confirmed" ? "On the scheduled pickup day, verify identity, document item condition and mutually agree before the rental starts." : "Open the role-restricted handover record. NID details are hidden after custody transfer or return."}</p>
+              <Link className="button button-outline" href={`/bookings/${booking.id}/handover`}>{booking.status === "Confirmed" ? "Open handover checklist" : "View custody record"} <ArrowRight size={15} /></Link>
+            </section>
+          ) : null}
         </div>
 
         <aside className="booking-cost-aside">

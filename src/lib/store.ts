@@ -2,7 +2,18 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { seededBookings, seededPayments, type Booking, type Listing, type Payment, type PaymentProvider, type PaymentSimulationOutcome } from "@/lib/data";
+import {
+  seededBookings,
+  seededPayments,
+  type Booking,
+  type HandoverChecklistItem,
+  type HandoverLogEntry,
+  type HandoverRecord,
+  type Listing,
+  type Payment,
+  type PaymentProvider,
+  type PaymentSimulationOutcome,
+} from "@/lib/data";
 
 export type DemoRole = "Guest" | "Renter" | "Owner" | "Admin";
 
@@ -58,6 +69,15 @@ export type WorkTask = {
 
 const paymentInProgressStatuses = new Set<Payment["status"]>(["Payment pending", "Payment verification required"]);
 
+function localDateKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function isHandoverDay(booking: Booking) {
+  return Boolean(booking.startDate && booking.startDate === localDateKey());
+}
+
 export type ListingPhotoSlot =
   | "Front view"
   | "Back view"
@@ -101,6 +121,7 @@ type RentalStore = {
   workTasks: WorkTask[];
   listingSubmissions: ListingSubmission[];
   publishedListings: Listing[];
+  handoverRecords: Record<string, HandoverRecord>;
   phone: string;
   verificationStatus: VerificationStatus;
   verificationName: string;
@@ -136,7 +157,23 @@ type RentalStore = {
   addTask: (task: WorkTask) => void;
   submitListing: (submission: ListingSubmission) => void;
   reviewListing: (id: string, status: ListingSubmission["status"], reason: string) => void;
+  initializeHandover: (bookingId: string, checklistLabels: string[], photoSlots: string[]) => void;
+  setHandoverFaceCardStatus: (bookingId: string, status: "Matches" | "Does not match") => boolean;
+  setHandoverChecklistAnswer: (bookingId: string, itemId: string, answer: Exclude<HandoverChecklistItem["answer"], null>) => void;
+  updateHandoverIssue: (bookingId: string, itemId: string, field: "issuePhoto" | "issueNote", value: string) => void;
+  setHandoverTestConfirmed: (bookingId: string, confirmed: boolean) => void;
+  captureHandoverPhoto: (bookingId: string, slot: string, photo: string) => void;
+  agreeToHandover: (bookingId: string) => boolean;
 };
+
+function isAuthorizedHandoverParty(
+  state: Pick<RentalStore, "role" | "verificationName">,
+  booking: Booking,
+) {
+  return state.role === "Owner"
+    ? booking.owner === "Karim Ahmed"
+    : state.role === "Renter" && (!booking.renterName || booking.renterName === state.verificationName);
+}
 
 const seedTasks: WorkTask[] = [
   { id: "1", title: "NID verification review", reference: "ID-0842", category: "Identity verification", relatedUser: "Mahmud Hasan", relatedItem: "Bangladesh NID + live selfie", createdAt: "2026-12-30 09:42", status: "Pending", priority: "High", actionHref: "/admin/identity-verification" },
@@ -170,6 +207,7 @@ export const useRentalStore = create<RentalStore>()(
       workTasks: seedTasks,
       listingSubmissions: [],
       publishedListings: [],
+      handoverRecords: {},
       phone: "+880",
       verificationStatus: "Pending",
       verificationName: "Rafi Ahmed",
@@ -518,6 +556,257 @@ export const useRentalStore = create<RentalStore>()(
             : state.publishedListings.filter((item) => item.id !== id);
           return { listingSubmissions, workTasks, publishedListings };
         }),
+      initializeHandover: (bookingId, checklistLabels, photoSlots) =>
+        set((state) => {
+          if (state.handoverRecords[bookingId]) return state;
+          if (!state.bookings.some((booking) => booking.id === bookingId)) return state;
+          const checklistItems: HandoverChecklistItem[] = checklistLabels.map((label, index) => ({
+            id: `check-${index + 1}`,
+            label,
+            answer: null,
+          }));
+          const record: HandoverRecord = {
+            bookingId,
+            faceCardStatus: "Pending",
+            checklistItems,
+            renterTestConfirmed: false,
+            photoSlots: [...photoSlots],
+            handoverPhotos: {},
+            logs: [],
+          };
+          return { handoverRecords: { ...state.handoverRecords, [bookingId]: record } };
+        }),
+      setHandoverFaceCardStatus: (bookingId, status) => {
+        let updated = false;
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const record = state.handoverRecords[bookingId];
+          if (
+            state.role !== "Owner" ||
+            !booking ||
+            booking.owner !== "Karim Ahmed" ||
+            booking.status !== "Confirmed" ||
+            booking.paymentStatus !== "Paid" ||
+            !isHandoverDay(booking) ||
+            !record ||
+            record.faceCardStatus !== "Pending" ||
+            booking.renterVerificationStatus !== "Verified"
+          ) return state;
+
+          const now = new Date().toISOString();
+          const renter = booking.renterName ?? "Renter";
+          const log: HandoverLogEntry = {
+            id: `identity-${status === "Matches" ? "match" : "mismatch"}-${bookingId}`,
+            type: status === "Matches" ? "Identity matched" : "Identity mismatch",
+            actor: booking.owner,
+            at: now,
+            giver: booking.owner,
+            taker: renter,
+            areaPlace: booking.pickupAddress ?? booking.location,
+            checkSummary: status === "Matches"
+              ? "Owner inspected the original physical NID and confirmed the renter's face matches."
+              : "Owner reported that the renter's face did not match the original physical NID. Handover halted for admin review.",
+          };
+          const nextRecord: HandoverRecord = {
+            ...record,
+            faceCardStatus: status,
+            faceCardCheckedAt: now,
+            logs: [...record.logs, log],
+          };
+          const workTasks = [...state.workTasks];
+          const taskIndex = workTasks.findIndex((task) =>
+            task.category === "Handover" && task.reference === bookingId && task.status !== "Completed",
+          );
+          const nextTask: WorkTask = {
+            id: taskIndex >= 0
+              ? workTasks[taskIndex].id
+              : `handover-${bookingId}-${status === "Matches" ? "check" : "alert"}`,
+            title: status === "Matches" ? "Complete equipment handover" : "Handover identity mismatch alert",
+            reference: bookingId,
+            category: "Handover",
+            relatedUser: renter,
+            relatedItem: booking.listing,
+            createdAt: now.slice(0, 16).replace("T", " "),
+            status: "Pending",
+            priority: status === "Matches" ? "Normal" : "High",
+            actionHref: "/admin/handover-return",
+          };
+          if (taskIndex >= 0) workTasks[taskIndex] = nextTask;
+          else workTasks.unshift(nextTask);
+          updated = true;
+          return {
+            handoverRecords: { ...state.handoverRecords, [bookingId]: nextRecord },
+            workTasks,
+          };
+        });
+        return updated;
+      },
+      setHandoverChecklistAnswer: (bookingId, itemId, answer) =>
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const record = state.handoverRecords[bookingId];
+          if (
+            !booking ||
+            !isAuthorizedHandoverParty(state, booking) ||
+            booking.status !== "Confirmed" ||
+            booking.paymentStatus !== "Paid" ||
+            !isHandoverDay(booking) ||
+            !record ||
+            record.faceCardStatus !== "Matches" ||
+            record.ownerAgreedAt ||
+            record.renterAgreedAt
+          ) return state;
+          const checklistItems = record.checklistItems.map((item) =>
+            item.id === itemId
+              ? answer === "Yes"
+                ? { ...item, answer, issuePhoto: undefined, issueNote: undefined }
+                : { ...item, answer }
+              : item,
+          );
+          return {
+            handoverRecords: {
+              ...state.handoverRecords,
+              [bookingId]: { ...record, checklistItems },
+            },
+          };
+        }),
+      updateHandoverIssue: (bookingId, itemId, field, value) =>
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const record = state.handoverRecords[bookingId];
+          if (
+            !booking ||
+            !isAuthorizedHandoverParty(state, booking) ||
+            booking.status !== "Confirmed" ||
+            booking.paymentStatus !== "Paid" ||
+            !isHandoverDay(booking) ||
+            !record ||
+            record.faceCardStatus !== "Matches" ||
+            record.ownerAgreedAt ||
+            record.renterAgreedAt
+          ) return state;
+          const checklistItems = record.checklistItems.map((item) =>
+            item.id === itemId && item.answer === "No" ? { ...item, [field]: value } : item,
+          );
+          return {
+            handoverRecords: {
+              ...state.handoverRecords,
+              [bookingId]: { ...record, checklistItems },
+            },
+          };
+        }),
+      setHandoverTestConfirmed: (bookingId, confirmed) =>
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const record = state.handoverRecords[bookingId];
+          if (
+            state.role !== "Renter" ||
+            !booking ||
+            booking.renterName !== state.verificationName ||
+            booking.status !== "Confirmed" ||
+            booking.paymentStatus !== "Paid" ||
+            !isHandoverDay(booking) ||
+            !record ||
+            record.faceCardStatus !== "Matches" ||
+            record.ownerAgreedAt ||
+            record.renterAgreedAt
+          ) return state;
+          return {
+            handoverRecords: {
+              ...state.handoverRecords,
+              [bookingId]: { ...record, renterTestConfirmed: confirmed },
+            },
+          };
+        }),
+      captureHandoverPhoto: (bookingId, slot, photo) =>
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const record = state.handoverRecords[bookingId];
+          if (
+            !booking ||
+            !isAuthorizedHandoverParty(state, booking) ||
+            booking.status !== "Confirmed" ||
+            booking.paymentStatus !== "Paid" ||
+            !isHandoverDay(booking) ||
+            !record ||
+            record.faceCardStatus !== "Matches" ||
+            !record.photoSlots.includes(slot) ||
+            record.ownerAgreedAt ||
+            record.renterAgreedAt
+          ) return state;
+          return {
+            handoverRecords: {
+              ...state.handoverRecords,
+              [bookingId]: {
+                ...record,
+                handoverPhotos: { ...record.handoverPhotos, [slot]: photo },
+              },
+            },
+          };
+        }),
+      agreeToHandover: (bookingId) => {
+        let agreed = false;
+        set((state) => {
+          const booking = state.bookings.find((item) => item.id === bookingId);
+          const record = state.handoverRecords[bookingId];
+          const allowedRole = state.role === "Owner"
+            ? booking?.owner === "Karim Ahmed"
+            : state.role === "Renter" && booking?.renterName === state.verificationName;
+          const checksComplete = Boolean(record?.checklistItems.length) && Boolean(record?.checklistItems.every((item) =>
+            item.answer === "Yes" ||
+            (item.answer === "No" && Boolean(item.issuePhoto) && Boolean(item.issueNote?.trim())),
+          ));
+          const photosComplete = Boolean(record?.photoSlots.length) && Boolean(record?.photoSlots.every((slot) => Boolean(record.handoverPhotos[slot])));
+          if (
+            !allowedRole ||
+            !booking ||
+            booking.status !== "Confirmed" ||
+            booking.paymentStatus !== "Paid" ||
+            !isHandoverDay(booking) ||
+            !record ||
+            record.faceCardStatus !== "Matches" ||
+            !record.renterTestConfirmed ||
+            !checksComplete ||
+            !photosComplete ||
+            (state.role === "Owner" ? record.ownerAgreedAt : record.renterAgreedAt)
+          ) return state;
+
+          const now = new Date().toISOString();
+          const roleField = state.role === "Owner" ? "ownerAgreedAt" : "renterAgreedAt";
+          const nextRecord: HandoverRecord = { ...record, [roleField]: now };
+          const bothAgreed = Boolean(nextRecord.ownerAgreedAt && nextRecord.renterAgreedAt);
+          const handoverRecords = { ...state.handoverRecords };
+          const bookings = state.bookings.map((item) =>
+            item.id === bookingId && bothAgreed
+              ? { ...item, status: "Active rental" as const, activeRentalStartedAt: now }
+              : item,
+          );
+          const workTasks = state.workTasks.map((task) =>
+            bothAgreed && task.category === "Handover" && task.reference === bookingId
+              ? { ...task, status: "Completed" as const }
+              : task,
+          );
+          if (bothAgreed && !record.logs.some((entry) => entry.type === "Custody transferred")) {
+            const yesCount = record.checklistItems.filter((item) => item.answer === "Yes").length;
+            const issueCount = record.checklistItems.filter((item) => item.answer === "No").length;
+            const entry: HandoverLogEntry = {
+              id: `custody-${bookingId}`,
+              type: "Custody transferred",
+              actor: `${booking.owner} and ${booking.renterName ?? "Renter"}`,
+              at: now,
+              giver: booking.owner,
+              taker: booking.renterName ?? "Renter",
+              areaPlace: booking.pickupAddress ?? booking.location,
+              checkSummary: `${record.checklistItems.length} checks complete: ${yesCount} OK, ${issueCount} documented issue(s). Renter confirmed item testing; ${record.photoSlots.length} handover photo(s) recorded.`,
+            };
+            nextRecord.logs = [...record.logs, entry];
+          }
+          handoverRecords[bookingId] = bothAgreed ? { ...nextRecord, startedAt: now } : nextRecord;
+          agreed = true;
+          return { handoverRecords, bookings, workTasks };
+        });
+        return agreed;
+      },
     }),
     {
       name: "dhar-demo-state",
@@ -530,6 +819,7 @@ export const useRentalStore = create<RentalStore>()(
         return {
           ...currentState,
           ...persisted,
+          handoverRecords: persisted.handoverRecords ?? currentState.handoverRecords,
           workTasks: [...workTasks, ...currentState.workTasks.filter((task) => !knownTaskIds.has(task.id))],
         };
       },
@@ -543,6 +833,7 @@ export const useRentalStore = create<RentalStore>()(
         workTasks: state.workTasks,
         listingSubmissions: state.listingSubmissions,
         publishedListings: state.publishedListings,
+        handoverRecords: state.handoverRecords,
         phone: state.phone,
         verificationStatus: state.verificationStatus,
         verificationName: state.verificationName,

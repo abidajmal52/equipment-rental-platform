@@ -73,6 +73,7 @@ export type Booking = {
   ownerSignedAt?: string;
   renterSignedAt?: string;
   paymentDeadlineAt?: string;
+  activeRentalStartedAt?: string;
 };
 
 export type PaymentProvider = "bKash" | "Nagad" | "Card hosted gateway";
@@ -105,6 +106,41 @@ export type Payment = {
   updatedAt: string;
 };
 
+export type HandoverChecklistAnswer = "Yes" | "No" | null;
+
+export type HandoverChecklistItem = {
+  id: string;
+  label: string;
+  answer: HandoverChecklistAnswer;
+  issuePhoto?: string;
+  issueNote?: string;
+};
+
+export type HandoverLogEntry = {
+  id: string;
+  type: "Identity matched" | "Identity mismatch" | "Custody transferred";
+  actor: string;
+  at: string;
+  giver: string;
+  taker: string;
+  areaPlace: string;
+  checkSummary: string;
+};
+
+export type HandoverRecord = {
+  bookingId: string;
+  faceCardStatus: "Pending" | "Matches" | "Does not match";
+  faceCardCheckedAt?: string;
+  checklistItems: HandoverChecklistItem[];
+  renterTestConfirmed: boolean;
+  photoSlots: string[];
+  handoverPhotos: Record<string, string>;
+  ownerAgreedAt?: string;
+  renterAgreedAt?: string;
+  startedAt?: string;
+  logs: HandoverLogEntry[];
+};
+
 export const listings: Listing[] = [
   {
     id: "sony-a7iii",
@@ -119,6 +155,11 @@ export const listings: Listing[] = [
     badge: "Owner verified",
     deposit: 8000,
     estimatedValue: 145000,
+    photos: [
+      { slot: "Front view", dataUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=88" },
+      { slot: "Side view", dataUrl: "https://images.unsplash.com/photo-1510127034890-1e589a88b8f4?auto=format&fit=crop&w=1400&q=88" },
+      { slot: "Important details", dataUrl: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=1400&q=88" },
+    ],
   },
   {
     id: "macbook-pro",
